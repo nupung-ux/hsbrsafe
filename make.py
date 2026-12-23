@@ -1,6 +1,6 @@
 # hsbrmap(3D 학교 탐방) -> hsbrsafe(안전 체험) 조립. 학교 탐방이 바뀌면 다시 돌리면 된다.
 import re,shutil,os,sys
-SRC='/home/claude/hsbrmap';DST='/home/claude/hsbrsafe';HERE='/home/claude/fire';VER='0.8'
+SRC='/home/claude/hsbrmap';DST='/home/claude/hsbrsafe';HERE='/home/claude/fire';VER='0.9'
 for n in ['bgm.mp3','rooms.js','rooms-aidream.js','logo.png','trees.js','flowers.js']:
     shutil.copy(os.path.join(SRC,n),os.path.join(DST,n))
 if os.path.isdir(os.path.join(DST,'photos')): shutil.rmtree(os.path.join(DST,'photos'))
@@ -103,5 +103,6 @@ repa('    get sitting() { return sit; },','    head,\n    get sitting() { return
 repa('      if (name === "sit") {','      if (name === "crouch") { crouch = !!on; return crouch; }\n      if (name === "sit") {')
 open(os.path.join(DST,'school-avatars.js'),'w',encoding='utf-8').write(a)
 shutil.copy(os.path.join(HERE,'safe.js'),os.path.join(DST,'safe.js'))
+shutil.copy(os.path.join(HERE,'alarm.mp3'),os.path.join(DST,'alarm.mp3'))
 shutil.copy(os.path.join(HERE,'make.py'),os.path.join(DST,'make.py'))
 print('ok',base,len(s))

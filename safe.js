@@ -124,7 +124,7 @@ function describe(segs){const names=['가운데 계단','서쪽 끝 계단','뒤
 
 /* ---------- 비상대피로 확인(애니메이션) ---------- */
 function flat(segs){const A=[];segs.forEach(s=>s.pts.forEach((p,i)=>{const fl=s.stair?(i<2?s.f:(i===s.pts.length-1?s.f-1:-1)):s.f;A.push({x:p[0],y:p[1],z:p[2],f:fl,stair:!!s.stair});}));return A;}
-function startAnim(room){clearZone();clearEvac();SF.alarm=false;SF.fire=null;SF.mode='anim';SF.room=room;const s=doorSpotOut(room);const segs=roomRoute(room);if(!segs){toast('이 방에서 나가는 길을 찾지 못했어요');return;}
+function startAnim(room){sirenSet(false);clearZone();clearEvac();SF.alarm=false;SF.fire=null;SF.mode='anim';SF.room=room;const s=doorSpotOut(room);const segs=roomRoute(room);if(!segs){toast('이 방에서 나가는 길을 찾지 못했어요');return;}
   enterWorld();if(viewMode===0&&window.SchoolAvatars)setView(1);teleport(s[0],s[1],room.f,Math.atan2(-room.door.nx,-room.door.nz));P.x=s[0];P.z=s[1];
   SF.segs=segs;SF.path=flat(segs);SF.animI=0;SF.animS=0;SF.state='anim';SF.t=0;showRoute(segs);
   hud('<b>비상대피로</b><span>'+(room.f+1)+'층 '+roomLabel(room)+' → '+describe(segs)+'</span><div><button type="button" id="sfAgain">다시 보기</button><button type="button" id="sfWalk">직접 걸어 보기</button><button type="button" id="sfHome" class="primary">처음으로</button></div>');
@@ -148,6 +148,11 @@ const QUIZ={
  smoke:{q:'앞쪽 복도에 연기가 가득해요. 어떻게 할까요?',a:[['불난 곳을 피해 다른 계단으로 돌아간다','맞아요! 불과 연기를 피해 다른 길로 가요.'],['숨을 참고 연기 속을 뚫고 지나간다','연기 속에서는 앞이 안 보이고 숨을 쉴 수 없어요.'],['그 자리에 앉아서 기다린다','연기가 점점 퍼져요. 다른 길로 대피해요.'],['교실로 돌아가 물건을 가져온다','다시 돌아가면 위험해요.']]},
  out:{q:'건물 밖으로 나왔어요. 이제 어떻게 할까요?',a:[['운동장으로 가서 선생님, 친구들과 모인다','맞아요! 모두 모여야 빠진 친구가 없는지 알 수 있어요.'],['두고 온 물건을 가지러 다시 들어간다','한번 나오면 절대 다시 들어가지 않아요.'],['건물 바로 앞에서 불을 구경한다','건물 가까이는 위험해요. 멀리 떨어져요.'],['혼자 집으로 간다','선생님이 찾을 수 없어요. 정해진 곳에 모여요.']]}};
 let audio=null,sirenT=0;
+/* 화재 경보 소리: alarm.mp3 를 되풀이해 튼다. 파일을 못 틀면 만들어 낸 소리(beep)로 대신한다 */
+const SIREN={el:null,ok:true,on:false};
+function sirenSet(on){on=on&&SF.sound;if(on===SIREN.on)return;SIREN.on=on;
+  if(!SIREN.el&&on){try{SIREN.el=new Audio('alarm.mp3?v=1');SIREN.el.loop=true;SIREN.el.volume=0.4;SIREN.el.addEventListener('error',()=>{SIREN.ok=false;});}catch(e){SIREN.ok=false;}}
+  if(!SIREN.el)return;if(on){try{const pr=SIREN.el.play();if(pr&&pr.catch)pr.catch(()=>{SIREN.ok=false;});}catch(e){SIREN.ok=false;}}else{try{SIREN.el.pause();SIREN.el.currentTime=0;}catch(e){}}}
 function beep(){if(!SF.sound)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type='sawtooth';o.frequency.setValueAtTime(620,t);o.frequency.linearRampToValueAtTime(980,t+0.55);o.frequency.linearRampToValueAtTime(620,t+1.1);g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.045,t+0.05);g.gain.setValueAtTime(0.045,t+1.0);g.gain.linearRampToValueAtTime(0.0001,t+1.12);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+1.15);}catch(e){}}
 let flameTex=null,smokeTex=null;
 function mkTex(kind){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
@@ -214,19 +219,19 @@ function evacTick(dt){const E=SF.evac;if(!E||!E.length)return;for(const e of E){
     const dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;x+=-dz/l*e.off;z+=dx/l*e.off;
     if(!walking){x=P3[P3.length-1][0]+e.end[0];z=P3[P3.length-1][2]+e.end[1];y=0;if(!e.arr){e.arr=true;e.N.av.act('crouch',false);}}
     if(walking){e.bob+=dt*15;y+=Math.abs(Math.sin(e.bob))*0.035;}g.position.set(x,y,WZ(z));if(walking)g.rotation.y=Math.atan2(dx,dz*WS(z));g.visible=!inRoom&&Math.abs(y-P.y)<2.4&&Math.hypot(x-P.x,z-P.z)<45;if(g.visible)e.N.av.update(walking?dt*2.1:dt,walking);}}
-function startFire(room,fireKey){clearZone();clearEvac();SF.mode='fire';SF.room=room;SF.fireKey=fireKey;const segs=setupFire(fireKey,room);if(!segs){toast('이 방은 불난 곳과 너무 가까워요. 다른 곳을 골라 주세요');return;}
+function startFire(room,fireKey){sirenSet(false);clearZone();clearEvac();SF.mode='fire';SF.room=room;SF.fireKey=fireKey;const segs=setupFire(fireKey,room);if(!segs){toast('이 방은 불난 곳과 너무 가까워요. 다른 곳을 골라 주세요');return;}
   enterWorld();SF.segs=segs;SF.par=Math.round(segs.len/1.5+70);SF.asked={};SF.quizOpen=null;SF.crouchT=0;SF.inT=0;SF.zoneHit=0;SF.elev=false;SF.t=0;SF.alarm=false;SF.hasTowel=false;SF.towelT=-1;SF.left=false;SF.tSaid=false;SF.calm=5+Math.random()*4;SF.state='fire';
   buildFx();hideRoute();const s=doorSpotOut(room);teleport(s[0],s[1],room.f,Math.atan2(room.door.nx,room.door.nz));
   setTimeout(()=>{try{enterRoom(room.door);}catch(e){}},60);
   $('sfAct').hidden=true;$('sfTowel').hidden=true;setCrouch(false);
   hud('<b id="sfHead">'+(room.f+1)+'층 '+roomLabel(room)+'</b><span id="sfMsg">즐거운 학교생활 중이에요. 교실을 둘러보세요.</span><div><span id="sfTime"></span><button type="button" id="sfSnd">소리 '+(SF.sound?'켜짐':'꺼짐')+'</button><button type="button" id="sfHome">그만하기</button></div>');
-  $('sfHome').onclick=goHome;$('sfSnd').onclick=()=>{SF.sound=!SF.sound;$('sfSnd').textContent='소리 '+(SF.sound?'켜짐':'꺼짐');};}
+  $('sfHome').onclick=goHome;$('sfSnd').onclick=()=>{SF.sound=!SF.sound;$('sfSnd').textContent='소리 '+(SF.sound?'켜짐':'꺼짐');if(!SF.sound)sirenSet(false);};}
 function alarmOn(){SF.alarm=true;SF.t=0;$('sfHead').innerHTML='🔔 화재 경보!';$('sfHead').className='alarm';$('sfAct').hidden=false;document.body.classList.add('sfAlarm');
   if(inRoom){placeTowel();(inRoom.rm._npcs||[]).forEach(n=>{n.cool=1e9;n.resp=null;n.bt=0;if(n.teacher){n.first=false;n.sayT=0;try{npcSay(n,['불이 났어요!','침착하게 운동장으로 대피해요'],8);n.av.act('wave');}catch(e){}}else{n.flee=true;n.av.act('sit',false);n.mode='stand';}});SF.fleeTo=[inRoom.x,inRoom.z];}
   ask('first');}
 function fireTick(dt,now){
   if(!SF.alarm){if(inRoom&&!roomBusy){SF.calm-=dt;if(SF.calm<=0)alarmOn();}return;}
-  if(!SF.quizOpen)SF.t+=dt;$('sfTime').textContent=Math.floor(SF.t)+'초';sirenT-=dt;if(sirenT<=0){beep();sirenT=1.6;}
+  if(!SF.quizOpen)SF.t+=dt;$('sfTime').textContent=Math.floor(SF.t)+'초';sirenSet(true);if(!SIREN.ok){sirenT-=dt;if(sirenT<=0){beep();sirenT=1.6;}}
   /* 교실 안: 친구들은 문으로 나가고, 인사는 하지 않는다 */
   if(inRoom){const L=inRoom.rm._npcs||[];for(let i=L.length-1;i>=0;i--){const n=L[i];n.cool=1e9;if(!n.flee)continue;const dx=SF.fleeTo[0]-n.x,dz=SF.fleeTo[1]-n.z,d=Math.hypot(dx,dz);if(d<0.7){inRoom.rm.group.remove(n.g);L.splice(i,1);continue;}n.x+=dx/d*2.2*dt;n.z+=dz/d*2.2*dt;n.yaw=n.home=Math.atan2(dx,dz);n.av.update(dt*0.5,true);}
     const T=SF.towel;if(T){const near=Math.hypot(inRoom.x-T.x,inRoom.z-T.z)<1.9;$('sfTowel').hidden=!near||!!SF.quizOpen;T.G.children.forEach(o=>{if(o.userData.lab)o.position.y=1.25+0.06*Math.sin(now*0.005);});}}
@@ -243,7 +248,7 @@ function fireTick(dt,now){
     if(outside&&P.z>81&&P.x>-4&&P.x<62&&!SF.quizOpen)finish();}
   const m=$('sfMsg');if(m)m.textContent=inRoom?(SF.hasTowel?'문으로 나가 대피해요.':'젖은 수건을 눌러서 잡고, 문으로 나가요.'):(P.f>0?(SF.crouch?'잘하고 있어요. 계단으로 내려가요.':'"낮은 자세" 단추를 눌러 자세를 낮추고 계단으로!'):'밖으로 나가 운동장으로 가요.');}
 function nearZone(r){const Z=SF.zone;if(!Z)return false;const i0=gi(P.x),j0=gj(P.z),n=Math.ceil(r/CS);for(let dj=-n;dj<=n;dj++)for(let di=-n;di<=n;di++){if(di*di+dj*dj>n*n)continue;if(Z.set.has((j0+dj)*NX+i0+di))return true;}return false;}
-function finish(){SF.state='done';document.body.classList.remove('sfSmoke','sfAlarm');$('sfAct').hidden=true;$('sfQuiz').hidden=true;setCrouch(false);if(SF.mask){if(SF.mask.parent)SF.mask.parent.remove(SF.mask);SF.mask=null;}const T=SF.t,items=[];
+function finish(){sirenSet(false);SF.state='done';document.body.classList.remove('sfSmoke','sfAlarm');$('sfAct').hidden=true;$('sfQuiz').hidden=true;setCrouch(false);if(SF.mask){if(SF.mask.parent)SF.mask.parent.remove(SF.mask);SF.mask=null;}const T=SF.t,items=[];
   const add=(name,pts,max,note)=>items.push({name,pts,max,note});
   [['first','불이 난 것을 알리기'],['move','연기 속 이동 방법 고르기'],['down','내려가는 방법 고르기'],['smoke','연기를 만났을 때'],['out','밖으로 나온 뒤']].forEach(q=>{const R=SF.asked[q[0]];if(!R)return;add(q[1],R.tries<=1?15:R.tries===2?8:0,15,R.tries<=1?'':R.tries+'번 만에 맞혔어요');});
   add('젖은 수건으로 코와 입 막기',SF.hasTowel?10:0,10,SF.hasTowel?'':'수건을 잡지 않았어요');
@@ -254,9 +259,9 @@ function finish(){SF.state='done';document.body.classList.remove('sfSmoke','sfAl
   const got=items.reduce((a,b)=>a+b.pts,0),max=items.reduce((a,b)=>a+b.max,0),tot=Math.round(got/max*100);
   $('sfResBody').innerHTML='<p class="sfScore"><b>'+tot+'</b>점</p><p class="hint">불난 곳: '+(SF.fire.f+1)+'층 '+SF.fire.label+' / 출발: '+(SF.room.f+1)+'층 '+roomLabel(SF.room)+'</p><ul>'+items.map(i=>'<li class="'+(i.pts>=i.max?'ok':i.pts>0?'mid':'no')+'"><span>'+(i.pts>=i.max?'✔':i.pts>0?'△':'✘')+' '+i.name+(i.note?'<small>'+i.note+'</small>':'')+'</span><b>'+i.pts+'/'+i.max+'</b></li>').join('')+'</ul>';
   $('sfResult').hidden=false;hud('');}
-function goHome(){SF.state='idle';SF.alarm=false;SF.quizOpen=null;clearZone();clearFx();clearEvac();removeTowel();hideRoute();document.body.classList.remove('sfSmoke','safeOn','sfAlarm');$('sfAct').hidden=true;$('sfResult').hidden=true;$('sfQuiz').hidden=true;hud('');setCrouch(false);if(SF.mask){if(SF.mask.parent)SF.mask.parent.remove(SF.mask);SF.mask=null;}if(inRoom)leaveRoom(true);
+function goHome(){sirenSet(false);SF.state='idle';SF.alarm=false;SF.quizOpen=null;clearZone();clearFx();clearEvac();removeTowel();hideRoute();document.body.classList.remove('sfSmoke','safeOn','sfAlarm');$('sfAct').hidden=true;$('sfResult').hidden=true;$('sfQuiz').hidden=true;hud('');setCrouch(false);if(SF.mask){if(SF.mask.parent)SF.mask.parent.remove(SF.mask);SF.mask=null;}if(inRoom)leaveRoom(true);
   $('start').hidden=false;startStep(2);started=false;$('view').style.opacity='';}
-SF.startAnim=startAnim;SF.startFire=startFire;SF.finish=finish;SF.alarmOn=alarmOn;SF.ask=ask;SF.takeTowel=takeTowel;
+SF.siren=SIREN;SF.startAnim=startAnim;SF.startFire=startFire;SF.finish=finish;SF.alarmOn=alarmOn;SF.ask=ask;SF.takeTowel=takeTowel;
 
 /* ---------- 비상시에 열리는 1층 출구 문 ---------- */
 const XD=[];
