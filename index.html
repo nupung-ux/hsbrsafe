@@ -208,7 +208,22 @@ body.skymode #actBox{display:none}
 /* ===== 안전 체험 ===== */
 .sfLab{margin:8px 0 4px;font-weight:700;font-size:14px}
 #sfRooms{max-height:28vh;overflow:auto;flex-wrap:wrap}
-#sfFloors,#sfRooms,#sfFire{display:flex;flex-wrap:wrap;gap:6px}
+#sfRooms,#sfFire{display:flex;flex-wrap:wrap;gap:6px}
+#sfFloors{display:flex;gap:0;border-bottom:2px dashed #b9c0cc;padding:0 2px 10px;margin-bottom:6px}
+#sfFloors button{flex:1;min-height:40px;border:0;border-radius:0;background:#e6eaf1;color:#344054;font:inherit;font-weight:800;font-size:15px;cursor:pointer;border-right:1px solid #fff}
+#sfFloors button:first-child{border-radius:999px 0 0 999px}#sfFloors button:last-child{border-radius:0 999px 999px 0;border-right:0}
+#sfFloors button[aria-pressed=true]{background:var(--yellow);color:#1e2a44}
+#sfQuiz{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:rgba(10,14,28,.45);padding:14px}
+#sfQuiz[hidden]{display:none}
+.sfQBox{width:min(520px,100%);background:#fffdf7;border-radius:18px;padding:16px;box-shadow:0 14px 40px rgba(0,0,0,.35);font-family:var(--ui)}
+#sfQ{margin:0 0 10px;font-size:18px;font-weight:800;color:#1e2a44;line-height:1.35}
+#sfOpts{display:grid;gap:8px}
+#sfOpts button{font:inherit;font-size:16px;font-weight:700;text-align:left;padding:12px 14px;border-radius:12px;border:2px solid #1e2a44;background:#fff;color:#1e2a44;cursor:pointer;line-height:1.3}
+#sfOpts button.ok{background:#12b76a;border-color:#0e9f5b;color:#fff}#sfOpts button.no{background:#fdecea;border-color:#f04438;color:#b42318;opacity:.8}
+#sfFb{margin:10px 0 0;min-height:22px;font-size:15px;font-weight:700}#sfFb.ok{color:#0e7a47}#sfFb.no{color:#b42318}
+body.sfAlarm::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:3;animation:sfBlink 1.6s infinite}
+@keyframes sfBlink{0%,100%{box-shadow:inset 0 0 0 6px rgba(240,68,56,0)}50%{box-shadow:inset 0 0 26px 8px rgba(240,68,56,.55)}}
+#sfAct button#sfTowel{background:#1570ef;border-color:#175cd3;color:#fff}
 #start .nav #sfLink{min-width:0;font-size:14px}
 #sfHud{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:6;max-width:min(640px,calc(100vw - 150px));background:var(--glass);color:var(--gtext);border:1px solid var(--gline);border-radius:14px;padding:8px 12px;font-family:var(--ui);font-size:14px;display:grid;gap:4px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(5,10,25,.25)}
 #sfHud[hidden]{display:none}
@@ -217,7 +232,7 @@ body.skymode #actBox{display:none}
 #sfHud button{font:inherit;font-weight:700;padding:5px 10px;border-radius:999px;border:1px solid var(--gline);background:rgba(255,255,255,.14);color:inherit;cursor:pointer}
 #sfHud button.primary{background:var(--yellow);color:#1e2a44}
 #sfTime{font-weight:800;font-variant-numeric:tabular-nums;min-width:44px}
-#sfAct{position:fixed;right:14px;bottom:26px;z-index:6;display:grid;grid-template-columns:auto auto;gap:8px}
+#sfAct{position:fixed;right:14px;bottom:26px;z-index:6;display:grid;gap:8px;justify-items:end}
 #sfAct[hidden]{display:none}
 #sfAct button{font-family:var(--ui);font-size:14px;font-weight:800;padding:11px 14px;border-radius:14px;background:#fff;color:#b42318;border:2px solid #f04438;box-shadow:0 4px 12px rgba(5,10,25,.25);cursor:pointer;touch-action:manipulation;white-space:nowrap}
 #sfAct button[data-done]{background:#12b76a;border-color:#0e9f5b;color:#fff}
@@ -259,7 +274,8 @@ body.sfSmoke::after{content:"";position:fixed;inset:0;pointer-events:none;z-inde
   <div id="destCard" hidden><div><b id="destName"></b> <small id="destKind"></small></div><button type="button" id="btnGuide" class="primary">길 안내</button><button type="button" id="btnAuto">자동으로 걸어가기</button><button type="button" id="btnGo">바로 가기</button><button type="button" id="btnPhoto" hidden>사진 보기</button><button type="button" id="btnDestX">닫기</button></div>
 </div>
 <div id="sfHud" hidden></div>
-<div id="sfAct" hidden><button type="button" id="sfShout">"불이야!" 외치기</button><button type="button" id="sfTell">선생님께 알리기</button><button type="button" id="sfMask">코와 입 막기</button><button type="button" id="sfCrouch" aria-pressed="false">낮은 자세</button></div>
+<div id="sfAct" hidden><button type="button" id="sfTowel" hidden>젖은 수건 잡기</button><button type="button" id="sfCrouch" aria-pressed="false">낮은 자세</button></div>
+<div id="sfQuiz" hidden><div class="sfQBox"><p id="sfQ"></p><div id="sfOpts"></div><p id="sfFb"></p></div></div>
 <div id="sfResult" class="panel" hidden><div class="sheet"><header><h2>대피 완료! 운동장에 도착했어요</h2></header><div id="sfResBody"></div><div class="nav"><button type="button" id="sfResHome">처음으로</button><button type="button" id="sfSeeRoute">대피로 보기</button><button type="button" class="primary" id="sfRetry">다시 하기</button></div></div></div>
 <div id="toast" hidden></div>
 <div id="fade"></div>
@@ -281,7 +297,7 @@ body.sfSmoke::after{content:"";position:fixed;inset:0;pointer-events:none;z-inde
     <button type="button" class="primary" id="btnEnter" data-go="1">입장하기 <span aria-hidden="true">→</span></button>
     <div class="chips pc"><span><kbd>W A S D</kbd>이동</span><span><kbd>마우스 끌기</kbd>둘러보기</span><span><kbd>Shift</kbd>빨리 걷기</span></div>
     <div class="chips mo"><span><kbd>노란 동그라미</kbd>이동</span><span><kbd>화면 밀기</kbd>둘러보기</span></div>
-    <p class="hint">2027학년도 배치도(안) 기준, 실제 모습과 조금 다를 수 있어요. <span id="ver">안전 체험 0.1 (학교 탐방 18.5 기반)</span></p>
+    <p class="hint">2027학년도 배치도(안) 기준, 실제 모습과 조금 다를 수 있어요. <span id="ver">안전 체험 0.2 (학교 탐방 18.5 기반)</span></p>
   </div>
   <div class="step" data-step="1" hidden>
     <h2>함께 걸을 친구를 골라요</h2>
@@ -299,8 +315,9 @@ body.sfSmoke::after{content:"";position:fixed;inset:0;pointer-events:none;z-inde
   </div>
   <div class="step" data-step="3" hidden>
     <h2 id="sfTitle">화재 상황 대피하기</h2>
-    <p class="sfLab">어디에서 시작할까요?</p>
-    <div class="seg" id="sfFloors"></div>
+    <p class="sfLab">① 몇 층에서 시작할까요?</p>
+    <div id="sfFloors"></div>
+    <p class="sfLab">② 어느 곳에서 시작할까요?</p>
     <div class="seg" id="sfRooms"></div>
     <div id="sfFireRow"><p class="sfLab">불이 나는 곳</p><div class="seg" id="sfFire"><button type="button" data-fire="rand">아무도 몰라요(무작위)</button><button type="button" data-fire="sci">과학실</button><button type="button" data-fire="food">급식실</button><button type="button" data-fire="prac">실과실</button></div></div>
     <p id="sfSel" class="sfLab"></p>
@@ -310,8 +327,8 @@ body.sfSmoke::after{content:"";position:fixed;inset:0;pointer-events:none;z-inde
 <div id="loading">학교를 짓는 중이에요…</div>
 <div id="nogl" hidden>이 기기에서는 3D 화면을 열 수 없어요.<br>크롬이나 엣지 최신 버전으로 열어 주세요.</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="rooms.js?v=s0.1"></script>
-<script src="rooms-aidream.js?v=s0.1"></script>
+<script src="rooms.js?v=s0.2"></script>
+<script src="rooms-aidream.js?v=s0.2"></script>
 <script>
 /* 나무 모형 2판: 가지 뼈대(꼭짓점 색) + 잎 카드(잎 그림을 그린 작은 판 수백 장, 투명 부분은 잘라 냄).
    잎 그림은 모두 여기서 직접 그린다. 종류마다 도형 두 개(줄기, 잎)라서 같은 나무를 여러 그루 복사해 심을 수 있다 */
@@ -2152,7 +2169,7 @@ function buildSite(){
     for(let i=0;i<6;i++)apt(-58+i*36,-126,-58+i*36+30,-112,84);
     always.add(aB.mesh(L({map:at,vertexColors:true})));}
   /* 학생이 쓰지 않는 문: 한 곳에 닫힌 문 하나만 */
-  [[40.25,3,0,-1],[39.85,14.5,0,-1,3.6,4],[38,53.25,-1,0,3.4,4],[6.75,55,0,-1],[40.25,70.5,0,1,3.6,4],[85,68.5,1,0],[82.5,20,0,1]].forEach(d=>{plate(gdB,d[0],d[1],d[2],d[3],d[4]||2.4,0,2.7,0.07,[0,0,d[5]||2,1]);plate(gdB,d[0],d[1],-d[2],-d[3],d[4]||2.4,0,2.7,0.03,[0,0,d[5]||2,1]);
+  [[40.25,3,0,-1],[39.85,14.5,0,-1,3.6,4],[38,53.25,-1,0,3.4,4],[6.75,55,0,-1],[40.25,70.5,0,1,3.6,4],[85,68.5,1,0],[82.5,20,0,1]].forEach(d=>{if(d[1]===3){plate(gdB,d[0],d[1],d[2],d[3],d[4]||2.4,0,2.7,0.07,[0,0,d[5]||2,1]);plate(gdB,d[0],d[1],-d[2],-d[3],d[4]||2.4,0,2.7,0.03,[0,0,d[5]||2,1]);}
     /* 문 자리는 창문 무늬가 비치지 않게 안쪽에 민무늬 벽을 창 한 칸(3m) 단위로 덧댄다 */
     const hw=(d[4]||2.4)/2+0.1,ix=-d[2],iz=-d[3],cc=d[3]?d[0]:d[1],rg={'40.25,3':[38,42.5],'39.85,14.5':[38,42.5],'38,53.25':[51.5,55],'40.25,70.5':[38,42.5],'85,68.5':[66.5,70.5],'82.5,20':[80.5,84.5]}[d[0]+','+d[1]],lo=rg?rg[0]:Math.floor((cc-hw)/3)*3,hi=rg?rg[1]:Math.ceil((cc+hw)/3)*3;if(d[3])box(flatB,lo,0,d[1]+iz*0.004,hi,FH-0.25,d[1]+iz*0.02,'#ffffff');else box(flatB,d[0]+ix*0.004,0,lo,d[0]+ix*0.02,FH-0.25,hi,'#ffffff');});
   /* 안뜰 쪽 모서리 필로티: 흰 원기둥과 나무색 기둥, 문은 안쪽 벽에 */
@@ -2926,7 +2943,7 @@ addEventListener('keydown',e=>{if(e.repeat||e.target.tagName==='INPUT'||!$('find
 window.__t.doAct=doAct;window.__t.ACT=ACT;
 
 </script>
-<script type="module">import {createSchoolAvatar,avatarNames} from "./school-avatars.js?v=s0.1";window.SchoolAvatars={createSchoolAvatar,avatarNames};window.dispatchEvent(new Event("schoolavatars"));</script>
-<script src="safe.js?v=0.1"></script>
+<script type="module">import {createSchoolAvatar,avatarNames} from "./school-avatars.js?v=s0.2";window.SchoolAvatars={createSchoolAvatar,avatarNames};window.dispatchEvent(new Event("schoolavatars"));</script>
+<script src="safe.js?v=0.2"></script>
 </body>
 </html>
