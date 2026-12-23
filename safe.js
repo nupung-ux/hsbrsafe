@@ -191,6 +191,15 @@ function takeTowel(){if(SF.hasTowel||!SF.alarm)return;SF.hasTowel=true;SF.towelT
   SF.mask=null;putMask();}
 /* 수건은 캐릭터 얼굴(모델의 +Z 쪽) 앞에 붙인다. 캐릭터를 바꾸면 다시 붙인다 */
 function putMask(){try{if(typeof avatar==='undefined'||!avatar)return;if(SF.mask&&SF.mask.parent===avatar.root)return;const m=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.2,0.07),new THREE.MeshLambertMaterial({color:0xf4fbff}));m.position.set(0,1.13,0.33);avatar.root.add(m);SF.mask=m;}catch(e){}}
+/* 수건을 직접 눌러 잡기: 태블릿과 휴대폰은 손가락으로, 컴퓨터는 마우스로 */
+function towelAt(cxp,cyp){const T=SF.towel;if(!T||!inRoom||!SF.alarm||SF.quizOpen||SF.hasTowel)return false;const r=$('view').getBoundingClientRect(),v=new THREE.Vector3();let best=1e9;
+  for(const h of [0.35,0.7,1.25]){v.set(T.G.position.x,T.G.position.y+h,T.G.position.z).project(camera);if(v.z>1||v.z<-1)continue;const sx=r.left+(v.x+1)/2*r.width,sy=r.top+(1-v.y)/2*r.height;best=Math.min(best,Math.hypot(sx-cxp,sy-cyp));}
+  const d=Math.hypot(inRoom.x-T.x,inRoom.z-T.z);return best<Math.max(46,Math.min(110,r.height*0.5/Math.max(1,d)));}
+function towelPointer(){const c=$('view');let dn=null;
+  c.addEventListener('pointerdown',e=>{dn={x:e.clientX,y:e.clientY,t:performance.now()};});
+  c.addEventListener('pointerup',e=>{if(!dn)return;const moved=Math.hypot(e.clientX-dn.x,e.clientY-dn.y),dt=performance.now()-dn.t;dn=null;if(moved>12||dt>600)return;if(!towelAt(e.clientX,e.clientY))return;
+    const T=SF.towel,d=Math.hypot(inRoom.x-T.x,inRoom.z-T.z);if(d>4.5)toast('조금 더 가까이 가서 잡아요');else takeTowel();});
+  c.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;c.style.cursor=towelAt(e.clientX,e.clientY)?'pointer':'';});}
 /* 함께 대피하는 선생님과 친구들: 대피로를 따라 줄지어 걷는다 */
 function resample(segs){const A=flat(segs),out=[];for(let i=1;i<A.length;i++){const a=A[i-1],b=A[i],l=Math.hypot(b.x-a.x,b.z-a.z,b.y-a.y),n=Math.max(1,Math.ceil(l/0.8));for(let k=0;k<n;k++){const t=k/n;out.push([a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.z+(b.z-a.z)*t]);}}const e=A[A.length-1];out.push([e.x,e.y,e.z]);return out;}
 function spawnGroup(segs,n,teacher,lead){if(!segs||!window.SchoolAvatars)return;const path=resample(segs);for(let i=0;i<n;i++){let N;try{N=(teacher&&i===0)?mkNpc(Math.random()<0.5?'teacherW':'teacherM',0.86,{}):npcKid();}catch(e){return;}
@@ -232,7 +241,7 @@ function fireTick(dt,now){
     if(P.f>0&&!SF.asked.down&&!shaftAt(P.x,P.z)){for(const S of SHAFTS){if(Math.hypot(S.xm-P.x,S.z1+1.5-P.z)<5.5){ask('down');break;}}if(!SF.asked.down&&Math.hypot(36.25-P.x,68-P.z)<4)ask('down');}
     const outside=P.f===0&&cell(0,P.x,P.z)===5;if(outside&&!SF.asked.out)ask('out');
     if(outside&&P.z>81&&P.x>-4&&P.x<62&&!SF.quizOpen)finish();}
-  const m=$('sfMsg');if(m)m.textContent=inRoom?(SF.hasTowel?'문으로 나가 대피해요.':'젖은 수건을 찾아 잡고, 문으로 나가요.'):(P.f>0?(SF.crouch?'잘하고 있어요. 계단으로 내려가요.':'"낮은 자세" 단추를 눌러 자세를 낮추고 계단으로!'):'밖으로 나가 운동장으로 가요.');}
+  const m=$('sfMsg');if(m)m.textContent=inRoom?(SF.hasTowel?'문으로 나가 대피해요.':'젖은 수건을 눌러서 잡고, 문으로 나가요.'):(P.f>0?(SF.crouch?'잘하고 있어요. 계단으로 내려가요.':'"낮은 자세" 단추를 눌러 자세를 낮추고 계단으로!'):'밖으로 나가 운동장으로 가요.');}
 function nearZone(r){const Z=SF.zone;if(!Z)return false;const i0=gi(P.x),j0=gj(P.z),n=Math.ceil(r/CS);for(let dj=-n;dj<=n;dj++)for(let di=-n;di<=n;di++){if(di*di+dj*dj>n*n)continue;if(Z.set.has((j0+dj)*NX+i0+di))return true;}return false;}
 function finish(){SF.state='done';document.body.classList.remove('sfSmoke','sfAlarm');$('sfAct').hidden=true;$('sfQuiz').hidden=true;setCrouch(false);if(SF.mask){if(SF.mask.parent)SF.mask.parent.remove(SF.mask);SF.mask=null;}const T=SF.t,items=[];
   const add=(name,pts,max,note)=>items.push({name,pts,max,note});
@@ -277,7 +286,7 @@ function go(){if(!pick.room)return;if(pick.mode==='fire')startFire(pick.room,pic
 function initUI(){document.querySelectorAll('[data-safe]').forEach(b=>b.onclick=()=>{pick.mode=b.dataset.safe;startStep(3);drawPick();});
   document.querySelectorAll('#sfFire button').forEach(b=>b.onclick=()=>{pick.fire=b.dataset.fire;drawPick();});
   $('sfGo').onclick=go;$('sfLink').onclick=()=>{const u=linkOf();(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('링크를 복사했어요. 학생들에게 보내 주세요'),()=>{prompt('이 링크를 복사해 주세요',u);});};
-  $('sfTowel').onclick=takeTowel;$('sfCrouch').onclick=()=>{if(SF.state==='fire'&&SF.alarm)setCrouch(!SF.crouch);};
+  $('sfTowel').onclick=takeTowel;towelPointer();$('sfCrouch').onclick=()=>{if(SF.state==='fire'&&SF.alarm)setCrouch(!SF.crouch);};
   $('sfRetry').onclick=()=>{$('sfResult').hidden=true;startFire(SF.room,SF.fireKey);};$('sfSeeRoute').onclick=()=>{$('sfResult').hidden=true;const r=SF.room;clearFx();startAnim(r);};$('sfResHome').onclick=goHome;
   /* 링크로 들어온 경우: 출발 실과 화재 장소를 미리 골라 둔다 */
   const q=new URLSearchParams(location.search),m=q.get('mode');if(m==='fire'||m==='anim'){pick.mode=m;const r=findRoom(q.get('room'));if(r){pick.room=r;pick.f=r.f;}const fk=q.get('fire');if(fk&&(fk==='rand'||HAZ.fire.places.some(p=>p.key===fk)))pick.fire=fk;SF.fromLink=true;
