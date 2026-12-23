@@ -288,7 +288,7 @@ export function createSchoolAvatar(THREE, id, opts) {
       }
       // 낮은 자세: 허리를 숙이고 몸을 낮춘 채 걷는다(화재 대피)
       crK += ((crouch ? 1 : 0) - crK) * (1 - Math.exp(-dt * 8));
-      if (crK > .01) { const a = .95 * crK; body.rotation.x += a; body.position.z -= .40 * Math.sin(a); by += .40 * (1 - Math.cos(a)); ry -= .13 * crK; arms[0].rotation.x -= .9 * crK; arms[1].rotation.x -= 1.5 * crK; arms[1].rotation.z -= .5 * crK; }
+      if (crK > .01) { const a = .72 * crK; body.rotation.x += a; body.position.z -= .40 * Math.sin(a); by += .40 * (1 - Math.cos(a)); ry -= .13 * crK; arms[0].rotation.x -= .9 * crK; arms[1].rotation.x -= 1.5 * crK; arms[1].rotation.z -= .5 * crK; }
       body.position.y = by;
       rig.position.y = ry;
     },

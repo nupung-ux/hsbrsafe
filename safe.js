@@ -188,11 +188,13 @@ function placeTowel(){removeTowel();const R=inRoom;if(!R)return;const rm=R.rm,W=
   G.position.set(spot[0],fy(spot[0],spot[1]),spot[1]);rm.group.add(G);SF.towel={G,rm,x:spot[0],z:spot[1]};}
 function removeTowel(){if(SF.towel){SF.towel.rm.group.remove(SF.towel.G);SF.towel=null;}}
 function takeTowel(){if(SF.hasTowel||!SF.alarm)return;SF.hasTowel=true;SF.towelT=SF.t;removeTowel();$('sfTowel').hidden=true;toast('젖은 수건으로 코와 입을 막았어요');
-  try{const m=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.11,0.05),new THREE.MeshLambertMaterial({color:0xf4fbff}));m.position.set(0,0.68,0.2);hero.add(m);SF.mask=m;}catch(e){}}
+  SF.mask=null;putMask();}
+/* 수건은 캐릭터 얼굴(모델의 +Z 쪽) 앞에 붙인다. 캐릭터를 바꾸면 다시 붙인다 */
+function putMask(){try{if(typeof avatar==='undefined'||!avatar)return;if(SF.mask&&SF.mask.parent===avatar.root)return;const m=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.2,0.07),new THREE.MeshLambertMaterial({color:0xf4fbff}));m.position.set(0,1.13,0.33);avatar.root.add(m);SF.mask=m;}catch(e){}}
 /* 함께 대피하는 선생님과 친구들: 대피로를 따라 줄지어 걷는다 */
 function resample(segs){const A=flat(segs),out=[];for(let i=1;i<A.length;i++){const a=A[i-1],b=A[i],l=Math.hypot(b.x-a.x,b.z-a.z,b.y-a.y),n=Math.max(1,Math.ceil(l/0.8));for(let k=0;k<n;k++){const t=k/n;out.push([a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.z+(b.z-a.z)*t]);}}const e=A[A.length-1];out.push([e.x,e.y,e.z]);return out;}
 function spawnGroup(segs,n,teacher,lead){if(!segs||!window.SchoolAvatars)return;const path=resample(segs);for(let i=0;i<n;i++){let N;try{N=(teacher&&i===0)?mkNpc(Math.random()<0.5?'teacherW':'teacherM',0.86,{}):npcKid();}catch(e){return;}
-    N.av.act('crouch',!(teacher&&i===0));N.sp.visible=false;scene.add(N.g);SF.evac.push({N,path,s:(lead||0)+(n-i)*1.5,sp:2.2+Math.random()*0.4,off:(i%2?0.45:-0.45),end:[(Math.random()-0.5)*7,(Math.random()-0.5)*4]});}}
+    N.av.act('crouch',!(teacher&&i===0));N.sp.visible=false;scene.add(N.g);try{N.av.update(Math.random()*0.04,true);for(let q=0,m=Math.floor(Math.random()*9);q<m;q++)N.av.update(0.045,true);}catch(e){}SF.evac.push({N,path,bob:Math.random()*6,s:(lead||0)+(n-i)*1.5,sp:1.75+Math.random()*0.3,off:(i%2?0.45:-0.45),end:[(Math.random()-0.5)*7,(Math.random()-0.5)*4]});}}
 function spawnEvac(){SF.evac=[];if(SF.segs)spawnGroup(SF.segs,4,true,1.5);
   const others=startRooms().filter(o=>o.f===SF.room.f&&o!==SF.room).map(o=>[Math.hypot(o.door.x-SF.room.door.x,o.door.z-SF.room.door.z),o]).sort((a,b)=>a[0]-b[0]).slice(0,3);
   others.forEach(q=>{const r=roomRoute(q[1]);if(r)spawnGroup(r,3,false,0);});}
@@ -202,7 +204,7 @@ function evacTick(dt){const E=SF.evac;if(!E||!E.length)return;for(const e of E){
     const fi=Math.min(P3.length-2,Math.floor(e.s/0.8)),t=Math.min(1,e.s/0.8-fi),a=P3[fi],b=P3[fi+1];let x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,z=a[2]+(b[2]-a[2])*t;
     const dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;x+=-dz/l*e.off;z+=dx/l*e.off;
     if(!walking){x=P3[P3.length-1][0]+e.end[0];z=P3[P3.length-1][2]+e.end[1];y=0;if(!e.arr){e.arr=true;e.N.av.act('crouch',false);}}
-    g.position.set(x,y,WZ(z));if(walking)g.rotation.y=Math.atan2(dx,dz*WS(z));g.visible=!inRoom&&Math.abs(y-P.y)<2.4&&Math.hypot(x-P.x,z-P.z)<45;if(g.visible)e.N.av.update(dt,walking);}}
+    if(walking){e.bob+=dt*15;y+=Math.abs(Math.sin(e.bob))*0.035;}g.position.set(x,y,WZ(z));if(walking)g.rotation.y=Math.atan2(dx,dz*WS(z));g.visible=!inRoom&&Math.abs(y-P.y)<2.4&&Math.hypot(x-P.x,z-P.z)<45;if(g.visible)e.N.av.update(walking?dt*2.1:dt,walking);}}
 function startFire(room,fireKey){clearZone();clearEvac();SF.mode='fire';SF.room=room;SF.fireKey=fireKey;const segs=setupFire(fireKey,room);if(!segs){toast('이 방은 불난 곳과 너무 가까워요. 다른 곳을 골라 주세요');return;}
   enterWorld();SF.segs=segs;SF.par=Math.round(segs.len/1.5+70);SF.asked={};SF.quizOpen=null;SF.crouchT=0;SF.inT=0;SF.zoneHit=0;SF.elev=false;SF.t=0;SF.alarm=false;SF.hasTowel=false;SF.towelT=-1;SF.left=false;SF.tSaid=false;SF.calm=5+Math.random()*4;SF.state='fire';
   buildFx();hideRoute();const s=doorSpotOut(room);teleport(s[0],s[1],room.f,Math.atan2(room.door.nx,room.door.nz));
@@ -220,6 +222,7 @@ function fireTick(dt,now){
   if(inRoom){const L=inRoom.rm._npcs||[];for(let i=L.length-1;i>=0;i--){const n=L[i];n.cool=1e9;if(!n.flee)continue;const dx=SF.fleeTo[0]-n.x,dz=SF.fleeTo[1]-n.z,d=Math.hypot(dx,dz);if(d<0.7){inRoom.rm.group.remove(n.g);L.splice(i,1);continue;}n.x+=dx/d*2.2*dt;n.z+=dz/d*2.2*dt;n.yaw=n.home=Math.atan2(dx,dz);n.av.update(dt*0.5,true);}
     const T=SF.towel;if(T){const near=Math.hypot(inRoom.x-T.x,inRoom.z-T.z)<1.9;$('sfTowel').hidden=!near||!!SF.quizOpen;T.G.children.forEach(o=>{if(o.userData.lab)o.position.y=1.25+0.06*Math.sin(now*0.005);});}}
   else $('sfTowel').hidden=true;
+  if(SF.hasTowel)putMask();
   const indoor=inRoom||P.f>0||isIn(cell(0,P.x,P.z));if(indoor&&SF.left&&!SF.quizOpen){SF.inT+=dt;if(SF.crouch)SF.crouchT+=dt;}
   document.body.classList.toggle('sfSmoke',!inRoom&&P.f===SF.fire.f&&nearZone(9));
   if(!inRoom&&!roomBusy){
@@ -231,7 +234,7 @@ function fireTick(dt,now){
     if(outside&&P.z>81&&P.x>-4&&P.x<62&&!SF.quizOpen)finish();}
   const m=$('sfMsg');if(m)m.textContent=inRoom?(SF.hasTowel?'문으로 나가 대피해요.':'젖은 수건을 찾아 잡고, 문으로 나가요.'):(P.f>0?(SF.crouch?'잘하고 있어요. 계단으로 내려가요.':'"낮은 자세" 단추를 눌러 자세를 낮추고 계단으로!'):'밖으로 나가 운동장으로 가요.');}
 function nearZone(r){const Z=SF.zone;if(!Z)return false;const i0=gi(P.x),j0=gj(P.z),n=Math.ceil(r/CS);for(let dj=-n;dj<=n;dj++)for(let di=-n;di<=n;di++){if(di*di+dj*dj>n*n)continue;if(Z.set.has((j0+dj)*NX+i0+di))return true;}return false;}
-function finish(){SF.state='done';document.body.classList.remove('sfSmoke','sfAlarm');$('sfAct').hidden=true;$('sfQuiz').hidden=true;setCrouch(false);if(SF.mask){hero.remove(SF.mask);SF.mask=null;}const T=SF.t,items=[];
+function finish(){SF.state='done';document.body.classList.remove('sfSmoke','sfAlarm');$('sfAct').hidden=true;$('sfQuiz').hidden=true;setCrouch(false);if(SF.mask){if(SF.mask.parent)SF.mask.parent.remove(SF.mask);SF.mask=null;}const T=SF.t,items=[];
   const add=(name,pts,max,note)=>items.push({name,pts,max,note});
   [['first','불이 난 것을 알리기'],['move','연기 속 이동 방법 고르기'],['down','내려가는 방법 고르기'],['smoke','연기를 만났을 때'],['out','밖으로 나온 뒤']].forEach(q=>{const R=SF.asked[q[0]];if(!R)return;add(q[1],R.tries<=1?15:R.tries===2?8:0,15,R.tries<=1?'':R.tries+'번 만에 맞혔어요');});
   add('젖은 수건으로 코와 입 막기',SF.hasTowel?10:0,10,SF.hasTowel?'':'수건을 잡지 않았어요');
@@ -242,7 +245,7 @@ function finish(){SF.state='done';document.body.classList.remove('sfSmoke','sfAl
   const got=items.reduce((a,b)=>a+b.pts,0),max=items.reduce((a,b)=>a+b.max,0),tot=Math.round(got/max*100);
   $('sfResBody').innerHTML='<p class="sfScore"><b>'+tot+'</b>점</p><p class="hint">불난 곳: '+(SF.fire.f+1)+'층 '+SF.fire.label+' / 출발: '+(SF.room.f+1)+'층 '+roomLabel(SF.room)+'</p><ul>'+items.map(i=>'<li class="'+(i.pts>=i.max?'ok':i.pts>0?'mid':'no')+'"><span>'+(i.pts>=i.max?'✔':i.pts>0?'△':'✘')+' '+i.name+(i.note?'<small>'+i.note+'</small>':'')+'</span><b>'+i.pts+'/'+i.max+'</b></li>').join('')+'</ul>';
   $('sfResult').hidden=false;hud('');}
-function goHome(){SF.state='idle';SF.alarm=false;SF.quizOpen=null;clearZone();clearFx();clearEvac();removeTowel();hideRoute();document.body.classList.remove('sfSmoke','safeOn','sfAlarm');$('sfAct').hidden=true;$('sfResult').hidden=true;$('sfQuiz').hidden=true;hud('');setCrouch(false);if(SF.mask){hero.remove(SF.mask);SF.mask=null;}if(inRoom)leaveRoom(true);
+function goHome(){SF.state='idle';SF.alarm=false;SF.quizOpen=null;clearZone();clearFx();clearEvac();removeTowel();hideRoute();document.body.classList.remove('sfSmoke','safeOn','sfAlarm');$('sfAct').hidden=true;$('sfResult').hidden=true;$('sfQuiz').hidden=true;hud('');setCrouch(false);if(SF.mask){if(SF.mask.parent)SF.mask.parent.remove(SF.mask);SF.mask=null;}if(inRoom)leaveRoom(true);
   $('start').hidden=false;startStep(2);started=false;$('view').style.opacity='';}
 SF.startAnim=startAnim;SF.startFire=startFire;SF.finish=finish;SF.alarmOn=alarmOn;SF.ask=ask;SF.takeTowel=takeTowel;
 

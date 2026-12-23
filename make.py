@@ -1,6 +1,6 @@
 # hsbrmap(3D 학교 탐방) -> hsbrsafe(안전 체험) 조립. 학교 탐방이 바뀌면 다시 돌리면 된다.
 import re,shutil,os,sys
-SRC='/home/claude/hsbrmap';DST='/home/claude/hsbrsafe';HERE='/home/claude/fire';VER='0.3'
+SRC='/home/claude/hsbrmap';DST='/home/claude/hsbrsafe';HERE='/home/claude/fire';VER='0.4'
 for n in ['bgm.mp3','rooms.js','rooms-aidream.js','logo.png','trees.js','flowers.js']:
     shutil.copy(os.path.join(SRC,n),os.path.join(DST,n))
 if os.path.isdir(os.path.join(DST,'photos')): shutil.rmtree(os.path.join(DST,'photos'))
@@ -98,7 +98,7 @@ def repa(x,y):
     global a
     assert a.count(x)==1,(x[:60],a.count(x)); a=a.replace(x,y)
 repa("  let act = null, actT = 0, sit = false, sitK = 0;","  let act = null, actT = 0, sit = false, sitK = 0, crouch = false, crK = 0;")
-repa("      body.position.y = by;\n      rig.position.y = ry;","      // 낮은 자세: 허리를 숙이고 몸을 낮춘 채 걷는다(화재 대피)\n      crK += ((crouch ? 1 : 0) - crK) * (1 - Math.exp(-dt * 8));\n      if (crK > .01) { const a = .95 * crK; body.rotation.x += a; body.position.z -= .40 * Math.sin(a); by += .40 * (1 - Math.cos(a)); ry -= .13 * crK; arms[0].rotation.x -= .9 * crK; arms[1].rotation.x -= 1.5 * crK; arms[1].rotation.z -= .5 * crK; }\n      body.position.y = by;\n      rig.position.y = ry;")
+repa("      body.position.y = by;\n      rig.position.y = ry;","      // 낮은 자세: 허리를 숙이고 몸을 낮춘 채 걷는다(화재 대피)\n      crK += ((crouch ? 1 : 0) - crK) * (1 - Math.exp(-dt * 8));\n      if (crK > .01) { const a = .72 * crK; body.rotation.x += a; body.position.z -= .40 * Math.sin(a); by += .40 * (1 - Math.cos(a)); ry -= .13 * crK; arms[0].rotation.x -= .9 * crK; arms[1].rotation.x -= 1.5 * crK; arms[1].rotation.z -= .5 * crK; }\n      body.position.y = by;\n      rig.position.y = ry;")
 repa('      if (name === "sit") {','      if (name === "crouch") { crouch = !!on; return crouch; }\n      if (name === "sit") {')
 open(os.path.join(DST,'school-avatars.js'),'w',encoding='utf-8').write(a)
 shutil.copy(os.path.join(HERE,'safe.js'),os.path.join(DST,'safe.js'))

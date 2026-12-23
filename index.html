@@ -297,7 +297,7 @@ body.sfSmoke::after{content:"";position:fixed;inset:0;pointer-events:none;z-inde
     <button type="button" class="primary" id="btnEnter" data-go="1">입장하기 <span aria-hidden="true">→</span></button>
     <div class="chips pc"><span><kbd>W A S D</kbd>이동</span><span><kbd>마우스 끌기</kbd>둘러보기</span><span><kbd>Shift</kbd>빨리 걷기</span></div>
     <div class="chips mo"><span><kbd>노란 동그라미</kbd>이동</span><span><kbd>화면 밀기</kbd>둘러보기</span></div>
-    <p class="hint">2027학년도 배치도(안) 기준, 실제 모습과 조금 다를 수 있어요. <span id="ver">안전 체험 0.3 (학교 탐방 18.5 기반)</span></p>
+    <p class="hint">2027학년도 배치도(안) 기준, 실제 모습과 조금 다를 수 있어요. <span id="ver">안전 체험 0.4 (학교 탐방 18.5 기반)</span></p>
   </div>
   <div class="step" data-step="1" hidden>
     <h2>함께 걸을 친구를 골라요</h2>
@@ -327,8 +327,8 @@ body.sfSmoke::after{content:"";position:fixed;inset:0;pointer-events:none;z-inde
 <div id="loading">학교를 짓는 중이에요…</div>
 <div id="nogl" hidden>이 기기에서는 3D 화면을 열 수 없어요.<br>크롬이나 엣지 최신 버전으로 열어 주세요.</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="rooms.js?v=s0.3"></script>
-<script src="rooms-aidream.js?v=s0.3"></script>
+<script src="rooms.js?v=s0.4"></script>
+<script src="rooms-aidream.js?v=s0.4"></script>
 <script>
 /* 나무 모형 2판: 가지 뼈대(꼭짓점 색) + 잎 카드(잎 그림을 그린 작은 판 수백 장, 투명 부분은 잘라 냄).
    잎 그림은 모두 여기서 직접 그린다. 종류마다 도형 두 개(줄기, 잎)라서 같은 나무를 여러 그루 복사해 심을 수 있다 */
@@ -2943,7 +2943,7 @@ addEventListener('keydown',e=>{if(e.repeat||e.target.tagName==='INPUT'||!$('find
 window.__t.doAct=doAct;window.__t.ACT=ACT;
 
 </script>
-<script type="module">import {createSchoolAvatar,avatarNames} from "./school-avatars.js?v=s0.3";window.SchoolAvatars={createSchoolAvatar,avatarNames};window.dispatchEvent(new Event("schoolavatars"));</script>
-<script src="safe.js?v=0.3"></script>
+<script type="module">import {createSchoolAvatar,avatarNames} from "./school-avatars.js?v=s0.4";window.SchoolAvatars={createSchoolAvatar,avatarNames};window.dispatchEvent(new Event("schoolavatars"));</script>
+<script src="safe.js?v=0.4"></script>
 </body>
 </html>
