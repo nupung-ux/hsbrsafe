@@ -89,14 +89,20 @@ const HAZ={fire:{name:'화재',places:[{key:'sci',label:'과학실',match:o=>/^�
 function firePlace(key){const pl=HAZ.fire.places.find(p=>p.key===key);if(!pl)return null;const rooms=roomsFlat.filter(o=>pl.match(o)&&o.door);if(!rooms.length)return null;
   const o=rooms[0],doors=[];rooms.forEach(r=>(r.doorsAll||[r.door]).forEach(d=>{if(d)doors.push(d);}));return {key,label:pl.label,f:o.f,rooms,doors};}
 /* 연기로 막히는 칸: 불난 실의 문에서 R 미터 안의 복도 */
-function zoneCells(fp,R,room){const Z=[],keep=room?(room.doorsAll||[room.door]).filter(Boolean):[];const G=grids[fp.f];for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const v=G[j*NX+i];if(!(v===2||v===3||v===4))continue;const x=cx(i),z=cz(j);
-    if(room&&room.f===fp.f&&keep.some(d=>Math.hypot(d.x-x,d.z-z)<2.6))continue;for(const d of fp.doors){if(Math.hypot(d.x-x,d.z-z)<R){Z.push(j*NX+i);break;}}}return Z;}
+function zoneCells(fp,R,room){const Z=[],keep=room?(room.doorsAll||[room.door]).filter(Boolean):[],G=grids[fp.f];
+  /* 연기는 복도를 따라 퍼진다: 불난 실의 문에서 걸어서 R 미터 안의 복도 칸. 벽 너머나 먼 계단실은 막지 않는다 */
+  const src=[];fp.doors.forEach(d=>{for(const k of [0.9,0.5,1.4,-0.9]){const x=d.x+d.nx*k,z=d.z+d.nz*k;if(canStand(fp.f,x,z)&&!shaftAt(x,z)){src.push([x,z,0]);break;}}});
+  const D=field(fp.f,src);
+  for(let j=1;j<NZ-1;j++)for(let i=1;i<NX-1;i++){const v=G[j*NX+i];if(!(v===2||v===3))continue;const x=cx(i),z=cz(j);if(shaftAt(x,z))continue;
+    let m=1e9;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const q=D[(j+dj)*NX+i+di];if(q<m)m=q;}if(m>=R)continue;
+    if(room&&room.f===fp.f&&keep.some(d=>Math.hypot(d.x-x,d.z-z)<2.6))continue;Z.push(j*NX+i);}
+  return Z;}
 function applyZone(fp,R,room){clearZone();const Z=zoneCells(fp,R,room),G=grids[fp.f];SF.zoneSave=Z.map(k=>G[k]);Z.forEach(k=>{G[k]=0;});SF.zone={f:fp.f,cells:Z,R,set:new Set(Z)};FLD=null;}
 function clearZone(){if(SF.zone){const G=grids[SF.zone.f];SF.zone.cells.forEach((k,n)=>{G[k]=SF.zoneSave[n];});SF.zone=null;SF.zoneSave=null;FLD=null;}}
 /* 출발 실에서 빠져나올 길이 남도록 연기 범위를 정한다 */
 function setupFire(key,room){const keys=key==='rand'?HAZ.fire.places.map(p=>p.key).sort(()=>Math.random()-0.5):[key];
   for(const k of keys){const fp=firePlace(k);if(!fp)continue;if(fp.rooms.includes(room)&&keys.length>1)continue;
-    for(const R of [15,12,9,6,4.5,3]){applyZone(fp,R,room);const r=roomRoute(room);if(r){SF.fire=fp;return r;}}
+    for(const R of [18,14,10,7,4.5,3]){applyZone(fp,R,room);const r=roomRoute(room);if(r){SF.fire=fp;return r;}}
     clearZone();}
   SF.fire=null;return null;}
 SF.setupFire=setupFire;SF.clearZone=clearZone;SF.startRooms=startRooms;SF.firePlace=firePlace;
