@@ -190,7 +190,7 @@ function removeTowel(){if(SF.towel){SF.towel.rm.group.remove(SF.towel.G);SF.towe
 function takeTowel(){if(SF.hasTowel||!SF.alarm)return;SF.hasTowel=true;SF.towelT=SF.t;removeTowel();$('sfTowel').hidden=true;toast('젖은 수건으로 코와 입을 막았어요');
   SF.mask=null;putMask();}
 /* 수건은 캐릭터 얼굴(모델의 +Z 쪽) 앞에 붙인다. 캐릭터를 바꾸면 다시 붙인다 */
-function putMask(){try{if(typeof avatar==='undefined'||!avatar)return;if(SF.mask&&SF.mask.parent===avatar.root)return;const m=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.2,0.07),new THREE.MeshLambertMaterial({color:0xf4fbff}));m.position.set(0,1.13,0.33);avatar.root.add(m);SF.mask=m;}catch(e){}}
+function putMask(){try{if(typeof avatar==='undefined'||!avatar)return;const hd=avatar.head||avatar.root;if(SF.mask&&SF.mask.parent===hd)return;const m=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.2,0.07),new THREE.MeshLambertMaterial({color:0xf4fbff}));m.position.set(0,avatar.head?-0.09:1.13,0.33);hd.add(m);SF.mask=m; /* 머리에 붙여야 허리를 숙여도 얼굴 앞에 있다 */}catch(e){}}
 /* 수건을 직접 눌러 잡기: 태블릿과 휴대폰은 손가락으로, 컴퓨터는 마우스로 */
 function towelAt(cxp,cyp){const T=SF.towel;if(!T||!inRoom||!SF.alarm||SF.quizOpen||SF.hasTowel)return false;const r=$('view').getBoundingClientRect(),v=new THREE.Vector3();let best=1e9;
   for(const h of [0.35,0.7,1.25]){v.set(T.G.position.x,T.G.position.y+h,T.G.position.z).project(camera);if(v.z>1||v.z<-1)continue;const sx=r.left+(v.x+1)/2*r.width,sy=r.top+(1-v.y)/2*r.height;best=Math.min(best,Math.hypot(sx-cxp,sy-cyp));}

@@ -299,6 +299,7 @@ export function createSchoolAvatar(THREE, id, opts) {
       if (!DUR[name]) return false;
       act = name; actT = 0; return true;
     },
+    head,
     get sitting() { return sit; },
     get acting() { return act; },
     dispose() {
