@@ -149,7 +149,7 @@ const TPL={};let PM=null,SH=null;
 function tplOf(id){if(TPL[id])return TPL[id];const s={shirt:0x010203,bag:0x040506,pants:0x070809,hair:0x0a0b0c},av=window.SchoolAvatars.createSchoolAvatar(THREE,id,s),root=av.root;root.updateMatrixWorld(true);
   const rig=root.children[0],grp=rig.children.filter(c=>!c.isMesh),body=grp[0],legs=grp.slice(1),head=av.head,arms=body.children.filter(c=>!c.isMesh&&c!==head);
   const J=[body,head,arms[0],arms[1],legs[0],legs[1]],inv=J.map(j=>new THREE.Matrix4().copy(j.matrixWorld).invert()),parts=[],cat={0x010203:'shirt',0x040506:'bag',0x070809:'pants',0x0a0b0c:'hair'};
-  root.traverse(m=>{if(!m.isMesh)return;let a=m.parent,ji=0;while(a&&a!==root){const k=J.indexOf(a);if(k>=0){ji=k;break;}a=a.parent;}const hex=m.material.color.getHex();
+  root.traverse(m=>{if(!m.isMesh||m.geometry.type!=='SphereGeometry')return;let a=m.parent,ji=0;while(a&&a!==root){const k=J.indexOf(a);if(k>=0){ji=k;break;}a=a.parent;}const hex=m.material.color.getHex();
     parts.push({j:ji,m:new THREE.Matrix4().multiplyMatrices(inv[ji],m.matrixWorld),c:cat[hex]||null,hex,size:Math.max(m.scale.x,m.scale.y,m.scale.z)});});
   const T={parts,arm:arms.map(g=>g.position.clone()),leg:legs.map(g=>g.position.clone()),head:head.position.clone()};av.dispose();return TPL[id]=T;}
 const Z0=new THREE.Matrix4().makeScale(0,0,0);
