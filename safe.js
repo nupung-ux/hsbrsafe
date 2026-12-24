@@ -125,7 +125,7 @@ function describe(segs){const names=['가운데 계단','서쪽 끝 계단','뒤
 /* ---------- 비상대피로 확인(애니메이션) ---------- */
 function flat(segs){const A=[];segs.forEach(s=>s.pts.forEach((p,i)=>{const fl=s.stair?(i<2?s.f:(i===s.pts.length-1?s.f-1:-1)):s.f;A.push({x:p[0],y:p[1],z:p[2],f:fl,stair:!!s.stair});}));return A;}
 function startAnim(room){sirenSet(false);clearZone();clearEvac();SF.alarm=false;SF.fire=null;SF.mode='anim';SF.room=room;const s=doorSpotOut(room);const segs=roomRoute(room);if(!segs){toast('이 방에서 나가는 길을 찾지 못했어요');return;}
-  enterWorld();if(viewMode===0&&window.SchoolAvatars)setView(1);teleport(s[0],s[1],room.f,Math.atan2(-room.door.nx,-room.door.nz));P.x=s[0];P.z=s[1];
+  enterWorld();if(viewMode===0&&window.SchoolAvatars)setView(typeof avSel!=='undefined'?avSel:1);teleport(s[0],s[1],room.f,Math.atan2(-room.door.nx,-room.door.nz));P.x=s[0];P.z=s[1];
   SF.segs=segs;SF.path=flat(segs);SF.animI=0;SF.animS=0;SF.state='anim';SF.t=0;showRoute(segs);
   hud('<b>비상대피로</b><span>'+(room.f+1)+'층 '+roomLabel(room)+' → '+describe(segs)+'</span><div><button type="button" id="sfAgain">다시 보기</button><button type="button" id="sfWalk">직접 걸어 보기</button><button type="button" id="sfHome" class="primary">처음으로</button></div>');
   $('sfAgain').onclick=()=>startAnim(room);$('sfHome').onclick=goHome;$('sfWalk').onclick=()=>{SF.state='free';teleport(s[0],s[1],room.f,Math.atan2(-room.door.nx,-room.door.nz));toast('초록 점을 따라 운동장까지 걸어 보세요');};}
@@ -301,7 +301,7 @@ function initUI(){document.querySelectorAll('[data-safe]').forEach(b=>b.onclick=
 
 /* ---------- 매 프레임 ---------- */
 let last=performance.now();SF.warn=0;SF.warnE=0;
-function tick(now){requestAnimationFrame(tick);const dt=Math.min(0.05,(now-last)/1000);last=now;
+function tick(now){/* 표정: 불이 났을 때는 걱정스러운 얼굴, 대피를 마치면 웃는 얼굴 */if(typeof avatar!=='undefined'&&avatar&&avatar.mood)avatar.mood(SF.state==='fire'?'worry':SF.state==='done'?'happy':'normal');requestAnimationFrame(tick);const dt=Math.min(0.05,(now-last)/1000);last=now;
   if(SF.state==='anim')animTick(dt);else if(SF.state==='fire')fireTick(dt,now);
   if(SF.state!=='idle'){updRouteVis();fxTick(dt,now);evacTick(dt);}doorsTick(dt);}
 function boot(){if(typeof doorsByFloor==='undefined'||!doorsByFloor.length||typeof roomsFlat==='undefined'||!roomsFlat.length){setTimeout(boot,200);return;}

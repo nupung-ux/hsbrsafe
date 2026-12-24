@@ -1,6 +1,6 @@
 # hsbrmap(3D 학교 탐방) -> hsbrsafe(안전 체험) 조립. 학교 탐방이 바뀌면 다시 돌리면 된다.
 import re,shutil,os,sys
-SRC='/home/claude/hsbrmap';DST='/home/claude/hsbrsafe';HERE='/home/claude/fire';VER='1.3'
+SRC='/home/claude/hsbrmap';DST='/home/claude/hsbrsafe';HERE='/home/claude/fire';VER='1.4'
 for n in ['bgm.mp3','rooms.js','rooms-aidream.js','logo.png','trees.js','flowers.js','school-gfx.js','school-gfx-assets.js','gfx-forest.webp','classroom-door.js','CREDITS-GFX.md']:
     shutil.copy(os.path.join(SRC,n),os.path.join(DST,n))
 if os.path.isdir(os.path.join(DST,'photos')): shutil.rmtree(os.path.join(DST,'photos'))
