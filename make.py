@@ -1,6 +1,6 @@
 # hsbrmap(3D 학교 탐방) -> hsbrsafe(안전 체험) 조립. 학교 탐방이 바뀌면 다시 돌리면 된다.
 import re,shutil,os,sys
-SRC=os.environ.get('SAFE_SRC','/home/claude/hsbrmap');DST='/home/claude/hsbrsafe';HERE='/home/claude/fire';VER='2.6'
+SRC=os.environ.get('SAFE_SRC','/home/claude/hsbrmap');DST='/home/claude/hsbrsafe';HERE='/home/claude/fire';VER='2.7'
 LVER=VER
 for n in ['bgm.mp3','rooms.js','rooms-aidream.js','logo.png','trees.js','flowers.js','school-gfx.js','school-gfx-assets.js','gfx-forest.webp','classroom-door.js','CREDITS-GFX.md']:
     shutil.copy(os.path.join(SRC,n),os.path.join(DST,n))
@@ -84,6 +84,8 @@ css='''
 #sfFloors button{flex:1;min-height:40px;border:0;border-radius:0;background:#e6eaf1;color:#344054;font:inherit;font-weight:800;font-size:15px;cursor:pointer;border-right:1px solid #fff}
 #sfFloors button:first-child{border-radius:999px 0 0 999px}#sfFloors button:last-child{border-radius:0 999px 999px 0;border-right:0}
 #sfFloors button[aria-pressed=true]{background:var(--yellow);color:#1e2a44}
+/* 고른 시작 위치와 불이 나는 곳은 층 단추처럼 노란색으로 표시한다 */
+#start #sfRooms button[aria-pressed=true],#start #sfFire button[aria-pressed=true]{background:var(--yellow);color:#1e2a44;font-weight:800;box-shadow:inset 0 0 0 2px #1e2a44}
 #sfQuiz{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:rgba(10,14,28,.45);padding:14px}
 #sfQuiz[hidden]{display:none}
 .sfQBox{width:min(520px,100%);background:#fffdf7;border-radius:18px;padding:16px;box-shadow:0 14px 40px rgba(0,0,0,.35);font-family:var(--ui)}
