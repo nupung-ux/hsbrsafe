@@ -22,10 +22,10 @@ function heapPush(h,d,i){h.push([d,i]);let k=h.length-1;while(k>0){const p=(k-1)
 function heapPop(h){const top=h[0],last=h.pop();if(h.length){h[0]=last;let k=0;for(;;){const l=2*k+1,r=l+1;let m=k;if(l<h.length&&h[l][0]<h[m][0])m=l;if(r<h.length&&h[r][0]<h[m][0])m=r;if(m===k)break;const t=h[m];h[m]=h[k];h[k]=t;k=m;}}return top;}
 const cx=i=>GX0+(i+0.5)*CS,cz=j=>GZ0+(j+0.5)*CS;
 function okCell(f,i,j){const x=cx(i),z=cz(j);return canStand(f,x,z)&&!shaftAt(x,z);}
-function field(f,srcs){const D=new Float32Array(N).fill(1e9),h=[];
+function field(f,srcs,only){const D=new Float32Array(N).fill(1e9),h=[];
   srcs.forEach(s=>{const i=gi(s[0]),j=gj(s[1]);if(i<0||j<0||i>=NX||j>=NZ)return;const k=j*NX+i,v=Math.fround(s[2]);if(v<D[k]){D[k]=v;heapPush(h,v,k);}});
   const H=f===0?new Float32Array(N).fill(NaN):null,gh=k=>{if(!H)return 0;if(H[k]!==H[k])H[k]=groundH(cx(k%NX),cz((k/NX)|0),0);return H[k];};
-  const OK=new Int8Array(N),ok=(i,j)=>{const k=j*NX+i;if(!OK[k])OK[k]=okCell(f,i,j)?1:2;return OK[k]===1;};
+  const OK=new Int8Array(N),ok=(i,j)=>{const k=j*NX+i;if(!OK[k])OK[k]=(okCell(f,i,j)&&(!only||only(i,j)))?1:2;return OK[k]===1;};
   while(h.length){const [d,k]=heapPop(h);if(d>D[k])continue;const i=k%NX,j=(k/NX)|0;
     for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=NX||nj>=NZ||!ok(ni,nj))continue;
       if(di&&dj&&(!ok(i+di,j)||!ok(i,j+dj)))continue;const nk=nj*NX+ni;if(H&&Math.abs(gh(nk)-gh(k))>0.45)continue;
@@ -52,8 +52,24 @@ function losF(f,a,b){const l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(l/0.2);
   return true;}
 function smooth(f,pts){if(pts.length<3)return pts;const out=[pts[0]];let a=0;while(a<pts.length-1){let b=Math.min(pts.length-1,a+40);while(b>a+1&&!losF(f,pts[a],pts[b]))b--;out.push(pts[b]);a=b;}return out;}
 /* 길: [{f, pts:[[x,y,z]...], stair:true/false, S}] 순서대로 */
-/* 정해진 대피로(비상대피로 그림): 앞 건물 서쪽 교실은 서쪽 끝 계단(1), 동쪽은 가운데 계단(0), 뒤 건물과 과학실, 실과실, 체육관, 시청각실은 뒤 건물 서쪽 계단(2) */
-function desig(o){if(!o||o.f===0)return -1;if(/체육관|시청각실|과학실|실과실/.test(o.n))return 2;if(/컴퓨터실|음악실|도서관/.test(o.n))return 0;const d=o.door;if(d.z>58)return d.x<38?1:0;return d.z>40?0:2;}
+/* 정해진 대피로(2026.12.25 고침)
+   앞 건물(전관): 서쪽 교실은 서쪽 끝 계단(1), 동쪽 교실은 가운데 계단(0)
+   가운데 통로에 문이 난 실(과학실, 컴퓨터실, 음악실, 도서관, 다목적실 등)과 체육관, 시청각실: 뒤 건물 가운데 계단(2)으로 내려가 1층 뒤 건물 복도를 따라 동쪽 끝 출입문으로
+   뒤 건물(후관) 복도의 교실: 뒤 건물 동쪽 끝 계단(3)으로 내려가 바로 옆 동쪽 끝 출입문으로
+   1층 다목적실, 무용실: 주출입구로 나가 운동장으로. 1층 뒤 건물 복도의 실: 동쪽 끝 출입문으로 */
+function desig(o){if(!o||o.f===0)return -1;const d=o.door;if(d.z>62)return d.x<38?1:0;if(d.z<=19.6&&d.x>=47.5)return 3;return 2;}
+/* 1층에서 꼭 거쳐 나가는 문: in 은 문 안쪽, out 은 문 바로 바깥 */
+const GATE={main:{in:[50.3,50.5],out:[52.3,50.5]},rearE:{in:[82.5,18.8],out:[82.5,21.3]}};
+const gateOfShaft=si=>(si===2||si===3)?GATE.rearE:null;
+const gateOfRoom=o=>{if(!o||o.f!==0)return null;if(/다목적실|무용실/.test(o.n))return GATE.main;const d=o.door;return(d.z<=19.6&&d.x>=60)?GATE.rearE:null;}; /* 1층 뒤 건물 복도 동쪽의 실(교통안전 휴게실, 학부모회 운영실)도 동쪽 끝 출입문으로 */
+let FOUT=null;const GIN={};
+/* 문을 거쳐 운동장까지: 건물 안에서는 문 안쪽까지, 문을 나선 뒤에는 바깥 땅으로만 걷는다(다른 문으로 다시 들어가 가로지르지 않게) */
+function gateRoute0(x,z,g){if(!FLD)buildFields();const zk=SF.zone?SF.zone.f+'z'+SF.zone.R:'n',key=g.in.join('_')+zk;
+  const D=GIN[key]||(GIN[key]=field(0,[[g.in[0],g.in[1],0]]));if(D[gj(z)*NX+gi(x)]>1e8)return null;
+  if(!FOUT)FOUT=field(0,[[YARD[0],YARD[1],0]],(i,j)=>window.__origOut(cx(i),cz(j)));if(FOUT[gj(g.out[1])*NX+gi(g.out[0])]>1e8)return null;
+  const a=traceTo(D,0,x,z),b=traceTo(FOUT,0,g.out[0],g.out[1]);if(!a||!b)return null;
+  return smooth(0,a).concat([g.in.slice(),g.out.slice()],smooth(0,b)).map(p=>[p[0],groundH(p[0],p[1],0),p[1]]);}
+const segLen=segs=>{let len=0;segs.forEach(s=>{for(let i=1;i<s.pts.length;i++)len+=Math.hypot(s.pts[i][0]-s.pts[i-1][0],s.pts[i][2]-s.pts[i-1][2]);});return len;};
 const LF={};
 function traceTo(D,f,x,z){const save=FLD[f];FLD[f]=D;const t=trace(f,x,z);FLD[f]=save;return t;}
 function routeVia(f,x,z,si){if(!FLD)buildFields();const S=SHAFTS[si];if(!S||f===0)return null;const up=landing(S,'up'),dn=landing(S,'dn');
@@ -62,10 +78,13 @@ function routeVia(f,x,z,si){if(!FLD)buildFields();const S=SHAFTS[si];if(!S||f===
   const key=f+'_'+si+'_'+(SF.zone?SF.zone.f+'z'+SF.zone.R:'n');const D=LF[key]||(LF[key]=field(f,[[dn[0],dn[1],0]]));if(D[gj(z)*NX+gi(x)]>1e8)return null;
   const tr=traceTo(D,f,x,z);if(!tr)return null;const segs=[{f,pts:smooth(f,tr).map(p=>[p[0],f*FH,p[1]])}];
   for(let k=f;k>=1;k--){const st=shaftRoute(S,k,k-1).map(p=>[p[0],p[2]-0.16,p[1]]);st.unshift([S.xl,k*FH,S.z1+0.45],[S.xl,k*FH,S.zN]);st.push([S.xr,(k-1)*FH,S.z1+0.45]);segs.push({f:k,stair:true,S,pts:st});}
-  const t0=trace(0,up[0],up[1]);if(!t0)return null;segs.push({f:0,pts:smooth(0,t0).map(p=>[p[0],groundH(p[0],p[1],0),p[1]])});
-  let len=0;segs.forEach(s=>{for(let i=1;i<s.pts.length;i++)len+=Math.hypot(s.pts[i][0]-s.pts[i-1][0],s.pts[i][2]-s.pts[i-1][2]);});segs.len=len;return segs;}
+  const g=gateOfShaft(si);let p0=g?gateRoute0(up[0],up[1],g):null;
+  if(!p0){const t0=trace(0,up[0],up[1]);if(!t0)return null;p0=smooth(0,t0).map(p=>[p[0],groundH(p[0],p[1],0),p[1]]);}
+  segs.push({f:0,pts:p0});segs.len=segLen(segs);return segs;}
 /* 실에서 나가는 길: 정해진 계단이 안전하면 그 길, 막혔으면 가장 가까운 안전한 길(우회) */
-function roomRoute(o){const s=doorSpotOut(o);if(!canStand(o.f,s[0],s[1]))return null;const si=desig(o);let r=si>=0?routeVia(o.f,s[0],s[1],si):null;if(r){r.desig=true;return r;}r=route(o.f,s[0],s[1]);if(r)r.desig=si<0;return r;}
+function roomRoute(o){const s=doorSpotOut(o);if(!canStand(o.f,s[0],s[1]))return null;const si=desig(o),g0=gateOfRoom(o);let r=si>=0?routeVia(o.f,s[0],s[1],si):null;if(r){r.desig=true;return r;}
+  if(g0){const p0=gateRoute0(s[0],s[1],g0);if(p0){r=[{f:0,pts:p0}];r.len=segLen(r);r.desig=true;return r;}}
+  r=route(o.f,s[0],s[1]);if(r)r.desig=si<0&&!g0;return r;}
 SF.roomRoute=roomRoute;SF.desig=desig;
 function route(f,x,z){if(!FLD)buildFields();const segs=[];let cf=f,cx0=x,cz0=z,guard=0;
   while(guard++<8){const tr=trace(cf,cx0,cz0);if(!tr)return null;const sm=smooth(cf,tr);
@@ -120,7 +139,7 @@ function updRouteVis(){if(!SF.dotsG)return;const inSh=!!shaftAt(P.x,P.z);SF.dots
 function enterWorld(){scene.fog.near=140;scene.fog.far=460;if(farApts)farApts.visible=true;camNear(0.1);$('start').hidden=true;$('view').style.opacity=1;started=true;document.body.classList.add('safeOn');
   try{if(window.__npc){window.__npc.list.forEach(n=>{npcG.remove(n.g);});NPCS.length=0;}}catch(e){}}
 function hud(html){$('sfHud').innerHTML=html;$('sfHud').hidden=!html;}
-function describe(segs){const names=['가운데 계단','서쪽 끝 계단','뒤 건물 서쪽 계단','뒤 건물 동쪽 계단'],st=[];segs.forEach(s=>{if(s.stair){const n=names[SHAFTS.indexOf(s.S)];if(st[st.length-1]!==n)st.push(n);}});return st.length?st.join(' → ')+'으로 내려가 운동장으로':'바로 밖으로 나가 운동장으로';}
+function describe(segs){const names=['가운데 계단','서쪽 끝 계단','뒤 건물 가운데 계단','뒤 건물 동쪽 끝 계단'],st=[];segs.forEach(s=>{if(s.stair){const n=names[SHAFTS.indexOf(s.S)];if(st[st.length-1]!==n)st.push(n);}});return st.length?st.join(' → ')+'으로 내려가 운동장으로':'바로 밖으로 나가 운동장으로';}
 
 /* ---------- 비상대피로 확인(애니메이션) ---------- */
 function flat(segs){const A=[];segs.forEach(s=>s.pts.forEach((p,i)=>{const fl=s.stair?(i<2?s.f:(i===s.pts.length-1?s.f-1:-1)):s.f;A.push({x:p[0],y:p[1],z:p[2],f:fl,stair:!!s.stair});}));return A;}

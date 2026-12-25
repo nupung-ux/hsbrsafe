@@ -17,7 +17,7 @@ const planeW=new THREE.Plane(new THREE.Vector3(0,-1,0),1e4);
 let sep=0,cut=0,curSim=null;
 const fac=()=>(FH+GAP*sep)/EH,YV=ye=>ye*fac();   /* 벌린 높이(ye)를 지금 벌어진 정도에 맞춘다 */
 const FONT='"Pretendard","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif';
-const STAIRN=['가운데 계단','서쪽 끝 계단','뒤 건물 서쪽 계단','뒤 건물 동쪽 계단'];
+const STAIRN=['가운데 계단','서쪽 끝 계단','뒤 건물 가운데 계단','뒤 건물 동쪽 끝 계단'];
 
 /* ---------- 글자 그림 ---------- */
 function label(txt,w,h,col,bg,px){const cv=document.createElement('canvas');cv.width=px||512;cv.height=Math.round(cv.width*h/w);const g=cv.getContext('2d');
@@ -283,7 +283,7 @@ function buildProgram(sel){const SC=[],one=sel!=='all',main=runSim(sel,pickRooms
     rb[0]=Math.max(rb[0],33);rb[3]=Math.min(rb[3],82);rb[5]=Math.min(rb[5],WZ(47));const rp=poseFit([rb],Math.PI+0.5,0.6,0.9,0.03);
     add({id:'out',dur:2.6,camB:ovF,arrows:[1,1],hud:{who:'학교 한 바퀴',cap:'이번에는 뒤쪽 건물로 가 볼까요?'}});
     add({id:'turn',dur:6.5,camB:ovR,arrows:[1,1],hud:{who:'학교 한 바퀴',cap:'이번에는 뒤쪽 건물로 가 볼까요?'}});
-    add({id:'rear',dur:12.5,sim:rear,delay:2.4,rate:3.2,move:2.4,camB:rp,hud:{who:'특별실에서 수업 중일 때',head:['뒤쪽 건물 특별실'],cap:'특별실에서도 가까운 계단으로 대피해요'}});
+    add({id:'rear',dur:12.5,sim:rear,delay:2.4,rate:3.2,move:2.4,camB:rp,hud:{who:'특별실에서 수업 중일 때',head:['뒤쪽 건물 특별실'],cap:'특별실에서도 정해진 계단으로 대피해요'}});
     const ovF2=P_(ovF.t,ovF.d,YAWF+Math.PI*2,PITF);
     add({id:'back',dur:6,camB:ovF2,arrows:[1,1],hud:{who:'전교생이 함께 대피',cap:'이제 전교생이 함께 대피하는 모습을 볼까요?'}});
     const rate=clamp(main.Tend/78,3.5,7),dur=(main.Tend+2)/rate;
