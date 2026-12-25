@@ -113,7 +113,8 @@ function start(){if(run||!step0()||!window.SchoolAvatars||!S.ready)return;if(S.m
 function stop(){if(!run&&!A)return;run=false;window.__cam=null;S.doorPts=null;if(camera.fov!==70){camera.fov=70;camera.updateProjectionMatrix();}$('start').classList.remove('alarm');document.body.classList.remove('introOn');$('introFx').style.setProperty('--fd','0');
   /* 체험을 시작하면 등장인물을 치워 메모리를 비운다. 첫 화면으로 돌아오면 다시 만든다 */
   if($('start').hidden||$('start').querySelector('.step[data-step="0"]').hidden){dispose();}}
-const watch=()=>{if(step0())start();else if(run)stop();};
+/* 첫 화면을 벗어나면 멈춘다. 이미 멈춘 뒤라도 등장인물이 남아 있으면(바로가기로 체험에 들어간 경우) 마저 치운다 */
+const watch=()=>{if(step0())start();else if(run||A)stop();};
 new MutationObserver(watch).observe($('start'),{attributes:true,subtree:true,attributeFilter:['hidden']});
 document.addEventListener('visibilitychange',watch);addEventListener('schoolavatars',()=>setTimeout(watch,50));
 let tries=0;const iv=setInterval(()=>{watch();if(run||++tries>40)clearInterval(iv);},250);
