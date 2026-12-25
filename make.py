@@ -1,6 +1,6 @@
 # hsbrmap(3D 학교 탐방) -> hsbrsafe(안전 체험) 조립. 학교 탐방이 바뀌면 다시 돌리면 된다.
 import re,shutil,os,sys
-SRC=os.environ.get('SAFE_SRC','/home/claude/hsbrmap');DST='/home/claude/hsbrsafe';HERE='/home/claude/fire';VER='2.1'
+SRC=os.environ.get('SAFE_SRC','/home/claude/hsbrmap');DST='/home/claude/hsbrsafe';HERE='/home/claude/fire';VER='2.2'
 for n in ['bgm.mp3','rooms.js','rooms-aidream.js','logo.png','trees.js','flowers.js','school-gfx.js','school-gfx-assets.js','gfx-forest.webp','classroom-door.js','CREDITS-GFX.md']:
     shutil.copy(os.path.join(SRC,n),os.path.join(DST,n))
 if os.path.isdir(os.path.join(DST,'photos')): shutil.rmtree(os.path.join(DST,'photos'))
@@ -52,6 +52,8 @@ step='''<div class="step" data-step="2" hidden>
       <button type="button" data-safe="anim"><b>비상대피로 확인하기</b><span>우리 교실에서 운동장까지 가는 길을 미리 봐요</span></button>
       <button type="button" id="btnModel"><b>대피로 모형 살펴보기</b><span>층별로 나눈 학교 모형을 손으로 돌려 가며 대피로를 확인해요</span></button>
       <button type="button" id="btnFilm"><b>대피 영상 보기</b><span>층별 모형으로 전교생이 대피하는 모습을 보고 영상으로 저장해요</span></button>
+      <button type="button" id="btnExt"><b>소화기 사용법 배우기</b><span>소화기를 찾아 안전핀을 뽑고, 불을 향해 뿌리는 순서를 직접 해 봐요</span></button>
+      <button type="button" id="btnTruck"><b>소방차 알아보기</b><span>소방차의 칸을 열어 어떤 장비가 들어 있는지 살펴봐요</span></button>
     </div>
     <div class="nav"><button type="button" data-go="1">이전</button><span></span></div>
   </div>
@@ -121,7 +123,7 @@ rep("].forEach(d=>{plate(gdB,d[0],d[1],d[2],d[3],d[4]||2.4,0,2.7,0.07,[0,0,d[5]|
 rep("let y=-0.5*ACT.sitK,p=0;","let y=-0.5*ACT.sitK-(window.SAFE_CROUCH?0.5:0),p=0;")
 # 스크립트 주소의 버전 표기는 학교 탐방 쪽 숫자와 상관없이 안전 체험 버전으로 바꾼다(브라우저가 새 파일을 받게)
 s,_n=re.subn(r'(rooms|rooms-aidream|school-avatars|school-gfx-assets|school-gfx|school-ui|classroom-door)\.js\?v=[0-9.]+',lambda m:m.group(1)+'.js?v=s'+VER,s);assert _n==7,_n
-rep('</body>\n</html>','<script src="safe.js?v='+VER+'"></script>\n<script src="film.js?v='+VER+'"></script>\n<script src="intro.js?v='+VER+'"></script>\n</body>\n</html>')
+rep('</body>\n</html>','<script src="safe.js?v='+VER+'"></script>\n<script src="film.js?v='+VER+'"></script>\n<script src="intro.js?v='+VER+'"></script>\n<script src="learn.js?v='+VER+'"></script>\n</body>\n</html>')
 open(os.path.join(DST,'index.html'),'w',encoding='utf-8').write(s)
 # 아바타: 낮은 자세(crouch)
 a=open(os.path.join(SRC,'school-avatars.js'),encoding='utf-8').read()
@@ -136,10 +138,10 @@ open(os.path.join(DST,'school-avatars.js'),'w',encoding='utf-8').write(a)
 # 화면 단추 스크립트: 두 손가락 누름 처리에 안전 체험 단추(낮은 자세, 수건, 상황 선택지)도 넣는다
 u=open(os.path.join(SRC,'school-ui.js'),encoding='utf-8').read()
 _k="const TAPS='#actBox button,";assert u.count(_k)==1
-u=u.replace(_k,"const TAPS='#sfAct button,#sfHud button,#sfOpts button,#actBox button,")
+u=u.replace(_k,"const TAPS='#lnAct button,#lnHud button,#sfAct button,#sfHud button,#sfOpts button,#actBox button,")
 open(os.path.join(DST,'school-ui.js'),'w',encoding='utf-8').write(u)
 shutil.copy(os.path.join(HERE,'safe.js'),os.path.join(DST,'safe.js'))
-for n in ['film.js','intro.js','mp4-muxer.js','CREDITS-FILM.md']: shutil.copy(os.path.join(HERE,n),os.path.join(DST,n))
+for n in ['film.js','intro.js','learn.js','mp4-muxer.js','CREDITS-FILM.md']: shutil.copy(os.path.join(HERE,n),os.path.join(DST,n))
 shutil.copy(os.path.join(HERE,'alarm.mp3'),os.path.join(DST,'alarm.mp3'))
 shutil.copy(os.path.join(HERE,'make.py'),os.path.join(DST,'make.py'))
 print('ok',base,len(s))

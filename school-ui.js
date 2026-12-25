@@ -17,7 +17,7 @@ addEventListener('keydown',e=>{if(e.code==='Escape'){setOpen('mopen','btnMenu',f
 $('view').addEventListener('pointerdown',()=>{if(B.classList.contains('mopen'))setOpen('mopen','btnMenu',false);if(B.classList.contains('fopen'))setOpen('fopen','btnFloor',false);});
 /* 두 손가락 조작: 한 손가락으로 이동 동그라미나 화면을 누른 채 다른 손가락으로 단추를 누르면 전화기 브라우저가 '누름(click)'을 만들어 주지 않는다.
    그럴 때는 손가락을 뗄 때 단추를 직접 눌러 주고, 브라우저가 뒤늦게 보내는 누름은 한 번 걸러 낸다 */
-{const TAPS='#sfAct button,#sfHud button,#sfOpts button,#actBox button,#bottom button,#tools button,#menu button,#right button,#guide button',down=new Map();
+{const TAPS='#lnAct button,#lnHud button,#sfAct button,#sfHud button,#sfOpts button,#actBox button,#bottom button,#tools button,#menu button,#right button,#guide button',down=new Map();
  const other=id=>(jid!==null&&jid!==id)||(look&&look.id!==id);
  addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const b=e.target.closest&&e.target.closest(TAPS);if(b&&other(e.pointerId))down.set(e.pointerId,{b,x:e.clientX,y:e.clientY,t:e.timeStamp});},true);
  addEventListener('pointerup',e=>{const d=down.get(e.pointerId);if(!d)return;down.delete(e.pointerId);const at=document.elementFromPoint(e.clientX,e.clientY);
