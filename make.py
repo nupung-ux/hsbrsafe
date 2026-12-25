@@ -1,6 +1,6 @@
 # hsbrmap(3D 학교 탐방) -> hsbrsafe(안전 체험) 조립. 학교 탐방이 바뀌면 다시 돌리면 된다.
 import re,shutil,os,sys
-SRC=os.environ.get('SAFE_SRC','/home/claude/hsbrmap');DST='/home/claude/hsbrsafe';HERE='/home/claude/fire';VER='2.0'
+SRC=os.environ.get('SAFE_SRC','/home/claude/hsbrmap');DST='/home/claude/hsbrsafe';HERE='/home/claude/fire';VER='2.1'
 for n in ['bgm.mp3','rooms.js','rooms-aidream.js','logo.png','trees.js','flowers.js','school-gfx.js','school-gfx-assets.js','gfx-forest.webp','classroom-door.js','CREDITS-GFX.md']:
     shutil.copy(os.path.join(SRC,n),os.path.join(DST,n))
 if os.path.isdir(os.path.join(DST,'photos')): shutil.rmtree(os.path.join(DST,'photos'))
@@ -50,6 +50,7 @@ step='''<div class="step" data-step="2" hidden>
     <div class="starts">
       <button type="button" data-safe="fire" class="primary"><b>화재 상황 대피하기</b><span>불이 났어요! 알맞게 행동하면서 운동장까지 대피해요</span></button>
       <button type="button" data-safe="anim"><b>비상대피로 확인하기</b><span>우리 교실에서 운동장까지 가는 길을 미리 봐요</span></button>
+      <button type="button" id="btnModel"><b>대피로 모형 살펴보기</b><span>층별로 나눈 학교 모형을 손으로 돌려 가며 대피로를 확인해요</span></button>
       <button type="button" id="btnFilm"><b>대피 영상 보기</b><span>층별 모형으로 전교생이 대피하는 모습을 보고 영상으로 저장해요</span></button>
     </div>
     <div class="nav"><button type="button" data-go="1">이전</button><span></span></div>

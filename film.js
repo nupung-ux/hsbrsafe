@@ -325,36 +325,58 @@ F.close=function(){location.href=location.pathname;};
 /* ---------- 재생 ---------- */
 F.speed=1;F.playing=false;let lastNow=0;
 function loop(now){requestAnimationFrame(loop);if(!F.on||F.exporting)return;const dt=Math.min(0.1,(now-lastNow)/1000||0);lastNow=now;
-  if(F.playing){let tv=F.tv+dt*F.speed;if(tv>=F.dur){tv=F.dur;F.playing=false;ui();}F.seek(tv);}else F.seek(F.tv);
+  if(EX.on)exDraw(now,dt);else if(F.playing){let tv=F.tv+dt*F.speed;if(tv>=F.dur){tv=F.dur;F.playing=false;ui();}F.seek(tv);}else F.seek(F.tv);
   scene.fog.near=4000;scene.fog.far=6000;if(camera.fov!==FOV||camera.far!==3000){camera.fov=FOV;camera.far=3000;camera.updateProjectionMatrix();}uiTime();}
 requestAnimationFrame(loop);
+/* ---------- 직접 살펴보기: 층별로 나눈 모형을 멈춰 두고 손으로 돌려 가며 대피로를 본다 ----------
+   끌기: 돌리기 / 휠, 두 손가락 벌리기: 크게 작게 / 층 단추: 그 층만 또렷하게 */
+const EX={on:false,pose:null,to:null,home:null,floor:-1,tOv:0,op:[1,1,1,1,1]};
+F.explore=function(on){EX.on=!!on;document.body.classList.toggle('fmExplore',EX.on);if(EX.on){F.playing=false;EX.tOv=F.sceneAt('overview')[1]-0.02;const D=director(EX.tOv);
+    EX.home={t:D.pose.t.slice(),d:D.pose.d*(camera.aspect<1?Math.min(2.4,1.1/camera.aspect):1),yaw:D.pose.yaw,pitch:D.pose.pitch}; /* 세로 화면에서는 모형이 다 들어오게 더 멀리서 */EX.pose={t:EX.home.t.slice(),d:EX.home.d,yaw:EX.home.yaw,pitch:EX.home.pitch};EX.to={t:EX.home.t.slice(),d:EX.home.d};EX.floor=-1;}else if(PM){PM.visible=SH.visible=true;}ui();};
+F.exFloor=function(f){EX.floor=f;EX.zoomed=false;const h=EX.home;if(f<0){EX.to={t:h.t.slice(),d:h.d};}else{EX.to={t:[h.t[0],f*EH+1.5,h.t[2]],d:h.d*0.6};}ui();};
+F.exReset=function(){const h=EX.home;EX.pose.yaw=h.yaw;EX.pose.pitch=h.pitch;F.exFloor(-1);};
+function exDraw(now,dt){const D=director(EX.tOv),k=Math.min(1,dt*6),p=EX.pose;for(let i=0;i<3;i++)p.t[i]+=(EX.to.t[i]-p.t[i])*k;if(!EX.zoomed)p.d+=(EX.to.d-p.d)*k;
+  planeW.constant=cut>0.0005?lerp(21,0.42,cut):1e4;G.visible=true;if(F.plants)F.plants.forEach(c=>c.visible=cut<0.97);if(typeof farApts!=='undefined'&&farApts)farApts.visible=cut<0.5;
+  const fk=fac();DG.forEach((g,f)=>{const want=EX.floor<0||f===EX.floor?1:0.13;EX.op[f]+=(want-EX.op[f])*k;g.visible=true;g.position.y=f*EH*fk;floorOpacity(f,Math.round(EX.op[f]*50)/50);if(g.userData.tag)g.userData.tag.visible=true;});stairM.visible=true;stairM.scale.y=fk;yardG.visible=true;
+  if(F.lastFk!==fk){F.lastFk=fk;RL.forEach(r=>r.dirty=true);}
+  /* 사람은 빼고 길(초록 화살표)만 보여 준다 */
+  PM.visible=SH.visible=false;drawArrows(D.s.sim,(now*0.00045)%1,1);camAt(p.t[0],p.t[1],p.t[2],p.d,p.yaw,p.pitch);
+  drawHud({who:camera.aspect>1.2?F.who:'',stage:-1,cap:'',title:'',sub:'',head:null}); /* 세로 화면에서는 위쪽 글자 띠가 눌려 보여서 뺀다(누구의 길인지는 아래 고르기 칸에 나온다) */}
+(function(){const v=$('view'),pts=new Map();let pd=0;const zoom=k=>{EX.zoomed=true;EX.pose.d=clamp(EX.pose.d*k,EX.home.d*0.18,EX.home.d*1.5);};
+  v.addEventListener('pointerdown',e=>{if(EX.on)pts.set(e.pointerId,[e.clientX,e.clientY]);});
+  v.addEventListener('pointermove',e=>{if(!EX.on||!pts.has(e.pointerId))return;const q=pts.get(e.pointerId),dx=e.clientX-q[0],dy=e.clientY-q[1];pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size===1){EX.pose.yaw-=dx*0.006;EX.pose.pitch=clamp(EX.pose.pitch+dy*0.004,0.1,1.5);}
+    else if(pts.size===2){const a=[...pts.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pd)zoom(pd/d);pd=d;}});
+  const up=e=>{pts.delete(e.pointerId);pd=0;};v.addEventListener('pointerup',up);v.addEventListener('pointercancel',up);
+  v.addEventListener('wheel',e=>{if(EX.on)zoom(e.deltaY>0?1.1:1/1.1);},{passive:true});
+  addEventListener('keydown',e=>{if(!EX.on||!F.on)return;const m={ArrowLeft:[0.12,0],ArrowRight:[-0.12,0],ArrowUp:[0,0.08],ArrowDown:[0,-0.08]}[e.code];if(m){e.preventDefault();EX.pose.yaw+=m[0];EX.pose.pitch=clamp(EX.pose.pitch+m[1],0.1,1.5);}if(e.code==='Equal'||e.code==='NumpadAdd')zoom(1/1.15);if(e.code==='Minus'||e.code==='NumpadSubtract')zoom(1.15);},true);})();
 F.play=()=>{if(F.tv>=F.dur-0.01)F.tv=0;F.playing=true;ui();};F.pause=()=>{F.playing=false;ui();};F.replay=()=>{F.tv=0;F.playing=true;ui();};
 
 /* ---------- 조작 단추 ---------- */
 let bar=null;
-function ui(){if(!bar)return;$('fmPlay').textContent=F.playing?'일시정지':'재생';$('fmPlay').setAttribute('aria-pressed',String(F.playing));document.querySelectorAll('#fmSpeed button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.s===F.speed)));}
+function ui(){if(!bar)return;$('fmEx').setAttribute('aria-pressed',String(EX.on));$('fmEx').textContent=EX.on?'영상으로 보기':'직접 살펴보기';['fmPlay','fmRe','fmSpeed','fmSeek','fmTime','fmSave'].forEach(id=>{$(id).hidden=EX.on;});$('fmFloors').hidden=!EX.on;$('fmHint').hidden=!EX.on;$('fmHint').textContent=EX.floor<0?'초록색 화살표가 비상대피로예요. 끌면 돌아가고, 휠이나 두 손가락으로 크게 볼 수 있어요':(EX.floor+1)+'층에서 나가는 길이에요. 끌면 돌아가요';document.querySelectorAll('#fmFloors button[data-f]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.f===EX.floor)));$('fmPlay').textContent=F.playing?'일시정지':'재생';$('fmPlay').setAttribute('aria-pressed',String(F.playing));document.querySelectorAll('#fmSpeed button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.s===F.speed)));}
 function uiTime(){if(!bar||F.exporting)return;const r=$('fmSeek');if(document.activeElement!==r)r.value=String(Math.round(F.tv/F.dur*1000));const f=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');$('fmTime').textContent=f(F.tv)+' / '+f(F.dur);}
 F.ui=function(){if(bar)return;const st=document.createElement('style');st.textContent=`
 body.filmOn #sfHud,body.filmOn #sfAct,body.filmOn #joy,body.filmOn #mini,body.filmOn #topbar,body.filmOn #hud,body.filmOn #floorBox,body.filmOn #actBox,body.filmOn #btnFind,body.filmOn #btnHome,body.filmOn #btnMenu,body.filmOn #menu,body.filmOn #place,body.filmOn #guideBox,body.filmOn #help,body.filmOn #toast,body.filmOn .hudBtn,body.filmOn #recBox,body.filmOn #skyBar{display:none!important}
 body.filmOn>*:not(#view):not(#fmBar):not(#fmShow):not(#fmExp):not(#fade):not(script):not(style){visibility:hidden!important}
-#fmBar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:60;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;max-width:calc(100vw - 16px);background:rgba(16,30,48,.86);color:#fff;border-radius:16px;padding:9px 12px;font:600 14px/1.2 var(--ui,sans-serif);box-shadow:0 8px 24px rgba(0,0,0,.3);visibility:visible!important}
-#fmBar *{visibility:visible!important}#fmBar[hidden]{display:none}
+#fmBar{position:fixed;left:8px;right:8px;margin:0 auto;width:fit-content;bottom:12px;z-index:60;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;max-width:calc(100vw - 16px);background:rgba(16,30,48,.86);color:#fff;border-radius:16px;padding:9px 12px;font:600 14px/1.2 var(--ui,sans-serif);box-shadow:0 8px 24px rgba(0,0,0,.3);visibility:visible!important}
+#fmBar *{visibility:visible!important}#fmBar[hidden],#fmBar [hidden]{display:none!important}#fmFloors{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}#fmHint{flex:1 1 100%;text-align:center;font-size:13px;font-weight:600;opacity:.92}body.fmExplore #view{cursor:grab;touch-action:none}
 #fmBar button,#fmBar select{font:inherit;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:7px 12px;cursor:pointer;min-height:36px}
 #fmBar select option{color:#1b2a3a}#fmBar button[aria-pressed="true"]{background:#ffc341;color:#1b2a3a;border-color:#ffc341}
 #fmBar button.go{background:#08a65a;border-color:#08a65a}#fmSpeed{display:flex;gap:4px}#fmSeek{width:min(240px,40vw);accent-color:#ffc341}#fmTime{font-variant-numeric:tabular-nums;min-width:86px;text-align:center}
 #fmShow{position:fixed;right:12px;bottom:12px;z-index:60;font:600 13px var(--ui,sans-serif);color:#fff;background:rgba(16,30,48,.6);border:0;border-radius:999px;padding:8px 12px;cursor:pointer;visibility:visible!important}#fmShow[hidden]{display:none}
 #fmExp{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(10,18,30,.72);color:#fff;font:700 18px/1.5 var(--ui,sans-serif);text-align:center;visibility:visible!important}#fmExp *{visibility:visible!important}#fmExp[hidden]{display:none}
 #fmExp div{background:#17324d;border-radius:18px;padding:22px 26px;max-width:min(440px,90vw)}#fmExp progress{width:100%;height:14px;margin:12px 0}#fmExp button{font:inherit;font-size:15px;color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:8px 16px;cursor:pointer}#fmExp small{display:block;font-weight:500;font-size:13px;opacity:.85}`;document.head.appendChild(st);
-  bar=document.createElement('div');bar.id='fmBar';bar.innerHTML='<select id="fmSel" aria-label="대피할 대상"></select><button type="button" id="fmPlay" aria-pressed="false">재생</button><button type="button" id="fmRe">다시 보기</button><div id="fmSpeed" role="group" aria-label="배속"><button type="button" data-s="1">1배</button><button type="button" data-s="2">2배</button><button type="button" data-s="4">4배</button></div><input type="range" id="fmSeek" min="0" max="1000" value="0" aria-label="영상 위치"><span id="fmTime">0:00</span><button type="button" id="fmHide">단추 숨기기</button><button type="button" id="fmSave" class="go">영상 저장</button><button type="button" id="fmHome">처음으로</button>';document.body.appendChild(bar);
+  bar=document.createElement('div');bar.id='fmBar';bar.innerHTML='<select id="fmSel" aria-label="대피할 대상"></select><button type="button" id="fmPlay" aria-pressed="false">재생</button><button type="button" id="fmRe">다시 보기</button><div id="fmSpeed" role="group" aria-label="배속"><button type="button" data-s="1">1배</button><button type="button" data-s="2">2배</button><button type="button" data-s="4">4배</button></div><input type="range" id="fmSeek" min="0" max="1000" value="0" aria-label="영상 위치"><span id="fmTime">0:00</span><small id="fmHint" hidden></small><div id="fmFloors" role="group" aria-label="층 고르기" hidden><button type="button" data-f="-1">전체</button><button type="button" data-f="4">5층</button><button type="button" data-f="3">4층</button><button type="button" data-f="2">3층</button><button type="button" data-f="1">2층</button><button type="button" data-f="0">1층</button><button type="button" id="fmReset">처음 방향</button></div><button type="button" id="fmEx" aria-pressed="false">직접 살펴보기</button><button type="button" id="fmHide">단추 숨기기</button><button type="button" id="fmSave" class="go">영상 저장</button><button type="button" id="fmHome">처음으로</button>';document.body.appendChild(bar);
   const sh=document.createElement('button');sh.id='fmShow';sh.type='button';sh.hidden=true;sh.textContent='단추 보이기';document.body.appendChild(sh);
   const ex=document.createElement('div');ex.id='fmExp';ex.hidden=true;ex.innerHTML='<div><span id="fmExpT">영상을 만드는 중이에요</span><progress id="fmExpP" max="1" value="0"></progress><small id="fmExpS"></small><p><button type="button" id="fmExpX">그만두기</button></p></div>';document.body.appendChild(ex);
   const sel=$('fmSel');F.choices().forEach(c=>{const o=document.createElement('option');o.value=c.v;o.textContent=c.t;sel.appendChild(o);});
-  sel.onchange=()=>{F.open(sel.value);F.play();};$('fmPlay').onclick=()=>F.playing?F.pause():F.play();$('fmRe').onclick=F.replay;
+  sel.onchange=()=>{F.open(sel.value);if(EX.on)F.explore(true);else F.play();};$('fmEx').onclick=()=>{F.explore(!EX.on);if(!EX.on)F.seek(F.tv);};document.querySelectorAll('#fmFloors button[data-f]').forEach(b=>b.onclick=()=>F.exFloor(+b.dataset.f));$('fmReset').onclick=F.exReset;$('fmPlay').onclick=()=>F.playing?F.pause():F.play();$('fmRe').onclick=F.replay;
   document.querySelectorAll('#fmSpeed button').forEach(b=>b.onclick=()=>{F.speed=+b.dataset.s;ui();});
   $('fmSeek').oninput=e=>{F.tv=+e.target.value/1000*F.dur;};$('fmHide').onclick=()=>{bar.hidden=true;sh.hidden=false;};sh.onclick=()=>{bar.hidden=false;sh.hidden=true;};
   $('fmSave').onclick=()=>F.exportVideo();$('fmHome').onclick=F.close;$('fmExpX').onclick=()=>{F.cancel=true;};
-  addEventListener('keydown',e=>{if(!F.on||F.exporting)return;if(e.code==='Space'){e.preventDefault();F.playing?F.pause():F.play();}if(e.code==='KeyH'){bar.hidden=!bar.hidden;sh.hidden=!bar.hidden;}},true);ui();};
-F.start=function(sel){const r=F.open(sel||'all');if(!r)return false;F.ui();$('fmSel').value=F.sel;F.play();return r;};
+  addEventListener('keydown',e=>{if(!F.on||F.exporting)return;if(e.code==='Space'&&!EX.on){e.preventDefault();F.playing?F.pause():F.play();}if(e.code==='KeyH'){bar.hidden=!bar.hidden;sh.hidden=!bar.hidden;}},true);ui();};
+F.start=function(sel,model){const r=F.open(sel||'all');if(!r)return false;F.ui();$('fmSel').value=F.sel;if(model)F.explore(true);else{if(EX.on)F.explore(false);F.play();}return r;};
 
 /* ---------- 영상 저장: 한 장씩 그려서 1920x1080, 1초 30장 MP4로. opt.t0, opt.t1로 일부 구간만 뽑을 수도 있다 ---------- */
 function loadMux(){return new Promise((res,rej)=>{if(window.Mp4Muxer)return res();const s=document.createElement('script');s.src='mp4-muxer.js';s.onload=()=>res();s.onerror=()=>rej(new Error('mux'));document.head.appendChild(s);});}
@@ -379,7 +401,7 @@ F.exportVideo=async function(opt){opt=opt||{};const W=opt.w||1920,H=opt.h||1080,
   window.requestAnimationFrame=realRAF;queue.splice(0).forEach(cb=>realRAF(cb));renderer.setPixelRatio(pr);view.style.cssText=css;F.exporting=false;if(ex)ex.hidden=true;
   if(out&&!opt.noSave)saveBlob(out,'화성바른초_비상대피로_'+F.who.replace(/\s/g,'')+'.mp4');F.seek(0);return out;};
 
-/* 주소로 바로 열기: ?mode=film&sel=3-2반 (또는 g3, all) */
+/* 주소로 바로 열기: ?mode=film&sel=3-2반 (또는 g3, all). 모형을 직접 살펴보기는 ?mode=model */
 (function boot(){if(!window.SAFE||!SAFE.ready||typeof roomsFlat==='undefined'||!roomsFlat.length||!window.SchoolAvatars){setTimeout(boot,250);return;}
-  const q=new URLSearchParams(location.search);F.boot=true;const bf=$('btnFilm');if(bf)bf.onclick=()=>F.start('all');if(q.get('mode')==='film'){const go=()=>{if($('loading')&&!$('loading').hidden){setTimeout(go,300);return;}F.start(q.get('sel')||'all');};setTimeout(go,600);}})();
+  const q=new URLSearchParams(location.search);F.boot=true;const bf=$('btnFilm');if(bf)bf.onclick=()=>F.start('all');const bm=$('btnModel');if(bm)bm.onclick=()=>F.start('all',true);if(q.get('mode')==='film'||q.get('mode')==='model'){const go=()=>{if($('loading')&&!$('loading').hidden){setTimeout(go,300);return;}F.start(q.get('sel')||'all',q.get('mode')==='model');};setTimeout(go,600);}})();
 })();
