@@ -1,6 +1,6 @@
 # hsbrmap(3D 학교 탐방) -> hsbrsafe(안전 체험) 조립. 학교 탐방이 바뀌면 다시 돌리면 된다.
 import re,shutil,os,sys
-SRC=os.environ.get('SAFE_SRC','/home/claude/hsbrmap');DST='/home/claude/hsbrsafe';HERE='/home/claude/fire';VER='2.4'
+SRC=os.environ.get('SAFE_SRC','/home/claude/hsbrmap');DST='/home/claude/hsbrsafe';HERE='/home/claude/fire';VER='2.5'
 LVER=VER
 for n in ['bgm.mp3','rooms.js','rooms-aidream.js','logo.png','trees.js','flowers.js','school-gfx.js','school-gfx-assets.js','gfx-forest.webp','classroom-door.js','CREDITS-GFX.md']:
     shutil.copy(os.path.join(SRC,n),os.path.join(DST,n))
@@ -126,6 +126,8 @@ rep("let y=-0.5*ACT.sitK,p=0;","let y=-0.5*ACT.sitK-(window.SAFE_CROUCH?0.5:0),p
 s,_n=re.subn(r'(rooms|rooms-aidream|school-avatars|school-gfx-assets|school-gfx|school-ui|classroom-door)\.js\?v=[0-9.]+',lambda m:m.group(1)+'.js?v=s'+VER,s);assert _n==7,_n
 # 학교 탐방 쪽 뒤로 가기 스크립트는 빼고, 맨 끝(safe, film, learn 뒤)에 다시 넣는다
 s,_n=re.subn(r'<script src="nav\.js\?v=[0-9.]+"></script>\n','',s);assert _n==1,_n
+# 소화기 체험 중에는 교실 문이 열리지 않고 안으로 들어가지지 않는다
+rep("if($('start').hidden&&!roomBusy)doorsByFloor[P.f].forEach(d=>{","if($('start').hidden&&!roomBusy&&!(window.LEARN&&LEARN.world))doorsByFloor[P.f].forEach(d=>{")
 # 소화기, 소방차 학습 화면이 떠 있는 동안에는 학교 배경을 다시 그리지 않는다
 rep("function frame(now){requestAnimationFrame(frame);if(!$('charPanel').hidden){last=now;return;}","function frame(now){requestAnimationFrame(frame);if(window.LEARN && window.LEARN.mode){last=now;return;}if(!$('charPanel').hidden){last=now;return;}")
 rep('</body>\n</html>','<script src="safe.js?v='+VER+'"></script>\n<script src="film.js?v='+VER+'"></script>\n<script src="intro.js?v='+VER+'"></script>\n<script src="learn.js?v='+LVER+'"></script>\n<script src="nav.js?v='+VER+'"></script>\n</body>\n</html>')
