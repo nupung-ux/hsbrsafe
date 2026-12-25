@@ -928,7 +928,7 @@ function reset3d(){
  E.fires.forEach(f=>{f.hp=1});E.parts.forEach(q=>{q.life=0;q.s.visible=false});
  E.prop.visible=false;E.mark.visible=true;E.held.visible=false;
  const u=E.held.userData;u.pin.visible=true;u.pin.position.set(-.03,.512,.012);u.pin.rotation.set(0,0,0);u.clip.visible=true;u.hand.visible=false;u.lever.rotation.z=.2;
- if(E.door)E.door.rotation.y=0;teleport(55.6,68.4,2,-Math.PI/2);P.pitch=0;hud3d();$('lnAim').hidden=true;
+ if(E.door)E.door.rotation.y=0;teleport(52.4,68.1,2,-Math.PI/2);P.pitch=0;hud3d();$('lnAim').hidden=true;
 }
 function ext3d(){
  if(LN.mode||LN.world)return;
@@ -937,13 +937,14 @@ function ext3d(){
  LN.world='ext';css3d();if(window.INTRO&&INTRO.stop)INTRO.stop();
  S.enterWorld();document.body.classList.add('lnOn');setView(0);hero.visible=false;if(camera.parent!==scene)scene.add(camera);
  document.body.insertAdjacentHTML('beforeend','<div id="lnHud" hidden></div><div id="lnAim" hidden></div><div id="lnZones"><div class="lnZone" data-z="door" role="button" tabindex="0" aria-label="소화기함 손잡이를 당겨 문 열기" hidden></div><div class="lnZone" data-z="prop" role="button" tabindex="0" aria-label="소화기 꺼내 들기" hidden></div><div class="lnZone" data-z="pin" role="button" tabindex="0" aria-label="안전핀 고리를 왼쪽으로 당기기" hidden></div><div class="lnZone" data-z="hose" role="button" tabindex="0" aria-label="호스 끝 잡기" hidden></div><div class="lnZone" data-z="lever" role="button" tabindex="0" aria-label="손잡이 누르고 있기" hidden></div></div><div id="lnCard" hidden><div></div></div>');
- const FY=2*FH,FX0=71,EXT=[59.2,70.1],G=new THREE.Group();scene.add(G);E.G=G;E.on=true;
+ const FY=2*FH,FX0=67,EXT=[55.75,66.9],G=new THREE.Group();scene.add(G);E.G=G;E.on=true;
  const M=c=>new THREE.MeshLambertMaterial({color:c});
- /* 교실 앞문 옆 벽의 소화기함: 스테인리스 틀과 문, 세로로 쓴 "소화기", 왼쪽의 오목한 손잡이. 문을 열어야 소화기가 보인다 */
+ /* 교실 맞은편(창 쪽) 벽의 소화기함: 학교 모형에 그려져 있던 소화기함 자리에 그대로 겹쳐, 열 수 있는 함으로 만든다.
+    스테인리스 틀과 문, 세로로 쓴 "소화기", 왼쪽의 오목한 손잡이. 문을 열어야 소화기가 보인다 */
  const V3=THREE.Vector3,steel=P3(0x9da3a9,85),steel2=P3(0xcdd1d5,70),dark=P3(0x24272b,10);
  /* 벽이 실제로 그려지는 자리를 찾아 그 앞에 붙인다 */
- let wz=WZ(69.75);try{const rc=new THREE.Raycaster(new V3(EXT[0],FY+.85,WZ(68.5)),new V3(0,0,1),0,5);rc.camera=camera;const h=rc.intersectObjects(scene.children,true).find(q=>q.object.visible&&q.object.isMesh&&q.distance>.2);if(h)wz=h.point.z}catch(e){}
- const cab=new THREE.Group();cab.position.set(EXT[0],FY+.3,wz-.006);cab.rotation.y=Math.PI;G.add(cab);
+ let wz=WZ(66.53);try{const rc=new THREE.Raycaster(new V3(EXT[0],FY+.85,WZ(68)),new V3(0,0,-1),0,5);rc.camera=camera;const h=rc.intersectObjects(scene.children,true).find(q=>q.object.visible&&q.object.isMesh&&q.distance>.2);if(h)wz=h.point.z}catch(e){}
+ const cab=new THREE.Group();cab.position.set(EXT[0],FY+.33,wz+.006);cab.scale.setScalar(.8);G.add(cab);
  const CW=.44,CH=.98,BW=.046,add=(geo,m,x,y,z,p)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);(p||cab).add(o);return o};
  add(new THREE.BoxGeometry(CW,BW,.03),steel,0,CH-BW/2,.015);add(new THREE.BoxGeometry(CW,BW,.03),steel,0,BW/2,.015);
  add(new THREE.BoxGeometry(BW,CH,.03),steel,-CW/2+BW/2,CH/2,.015);add(new THREE.BoxGeometry(BW,CH,.03),steel,CW/2-BW/2,CH/2,.015);
@@ -955,16 +956,16 @@ function ext3d(){
  const tx=cv2d(128,512,(k,w,h)=>{k.clearRect(0,0,w,h);k.textAlign='center';k.textBaseline='middle';k.font='900 96px "Nanum Myeongjo","Noto Serif KR","Noto Sans KR",serif';['소','화','기'].forEach((s,i)=>{k.fillStyle='#4f3b0c';k.fillText(s,w/2+4,96+i*160+4);k.fillStyle='#b98a1c';k.fillText(s,w/2,96+i*160)})});
  add(new THREE.PlaneGeometry(.14,.56),new THREE.MeshBasicMaterial({map:tx,transparent:true}),-DW/2+.04,.0,.0068,door);
  add(new THREE.BoxGeometry(.038,.16,.004),P3(0xdfe3e7,95),-DW+.07,.0,.0065,door);const slot=add(new THREE.BoxGeometry(.022,.12,.005),dark,-DW+.07,.006,.0072,door);E.handle=slot;
- const mark=new THREE.Mesh(new THREE.ConeGeometry(.09,.2,4),new THREE.MeshBasicMaterial({color:0xfdb022}));mark.rotation.x=Math.PI;mark.position.set(EXT[0],FY+1.62,wz-.2);G.add(mark);E.mark=mark;
+ const mark=new THREE.Mesh(new THREE.ConeGeometry(.09,.2,4),new THREE.MeshBasicMaterial({color:0xfdb022}));mark.rotation.x=Math.PI;mark.position.set(EXT[0],FY+1.98,wz+.2);G.add(mark);E.mark=mark;
  /* 불: 복도 끝 휴지통 세 곳. 연기가 함께 올라온다 */
  const ft=S.mkTex('flame'),st=S.mkTex('smoke'),bin=M(0x475467);E.fires=[];E.smoke=[];
- [67.75,68.5,69.2].forEach((z,i)=>{
+ [67.2,68.1,69.0].forEach((z,i)=>{
   const sp=[];for(let k=0;k<3;k++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:ft,transparent:true,depthWrite:false}));s.position.set(FX0+k*.16,FY+.55,WZ(z+(k-1)*.16));G.add(s);sp.push(s)}
   const b=new THREE.Mesh(new THREE.CylinderGeometry(.2,.17,.32,18),bin);b.position.set(FX0+.1,FY+.16,WZ(z));G.add(b);
   E.fires.push({z,hp:1,sp,ph:i*2.1});
   for(let k=0;k<3;k++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:st,transparent:true,depthWrite:false,opacity:0,color:0x55575c}));G.add(s);E.smoke.push({s,z,ph:Math.random()})}
  });
- const L=new THREE.PointLight(0xff7a2a,1.2,12);L.position.set(FX0-.5,FY+1.2,WZ(68.5));G.add(L);E.light=L;
+ const L=new THREE.PointLight(0xff7a2a,1.2,12);L.position.set(FX0-.5,FY+1.2,WZ(68.1));G.add(L);E.light=L;
  /* 손에 든 소화기(카메라에 붙인다) */
  const held=mkExt();held.visible=false;camera.add(held);E.held=held;
  /* 분말 */
@@ -1024,7 +1025,7 @@ function ext3d(){
    +'<p><b>기억해요.</b> '+SAFE_MSG+'</p><div class="nav"><button type="button" id="lnOut">그만하기</button><button type="button" class="primary" id="lnAgain">다시 해 보기</button></div>');
   $('lnOut').onclick=()=>{if(!E.lock)leave3d()};$('lnAgain').onclick=()=>{if(E.lock)return;card3('');reset3d()};
  }
- card3('<h2>소화기 사용법</h2><p><b>'+SAFE_MSG+'</b></p><p>여기서는 소화기를 어떻게 쓰는지 미리 알아 두는 연습을 해요. 곧 복도 휴지통에서 작은 불이 나요. 교실 앞문 옆 벽의 소화기함을 열어 소화기를 꺼내고, 화면 속 소화기를 직접 만져서 순서대로 써 보세요.</p><ol><li>안전핀 고리를 당겨 뽑아요</li><li>호스 끝을 잡고 불의 아래쪽을 향해요</li><li>손잡이를 꾹 누르고 있어요</li><li>빗자루로 쓸듯이 좌우로 뿌려요</li></ol><div class="nav"><button type="button" id="lnOut">그만하기</button><button type="button" id="lnSvg">가까이서 순서만 연습</button><button type="button" class="primary" id="lnGo">시작하기</button></div>');
+ card3('<h2>소화기 사용법</h2><p><b>'+SAFE_MSG+'</b></p><p>여기서는 소화기를 어떻게 쓰는지 미리 알아 두는 연습을 해요. 곧 복도 휴지통에서 작은 불이 나요. 복도 벽의 소화기함을 열어 소화기를 꺼내고, 화면 속 소화기를 직접 만져서 순서대로 써 보세요.</p><ol><li>안전핀 고리를 당겨 뽑아요</li><li>호스 끝을 잡고 불의 아래쪽을 향해요</li><li>손잡이를 꾹 누르고 있어요</li><li>빗자루로 쓸듯이 좌우로 뿌려요</li></ol><div class="nav"><button type="button" id="lnOut">그만하기</button><button type="button" id="lnSvg">가까이서 순서만 연습</button><button type="button" class="primary" id="lnGo">시작하기</button></div>');
  $('lnGo').onclick=()=>{card3('');toast('앗! 복도 휴지통에서 불이 났어요')};$('lnOut').onclick=leave3d;
  $('lnSvg').onclick=()=>{quit3d();offs.forEach(f=>{try{f()}catch(e){}});offs=[];launch('ext')};
  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));let last=0;
@@ -1039,7 +1040,7 @@ function ext3d(){
   E.smoke.forEach(q=>{const f=E.fires.find(x=>x.z===q.z),a=f.hp>0?Math.min(E.grow,f.hp):0;q.ph=(q.ph+dt*.32)%1;q.s.position.set(FX0+.1+Math.sin(q.ph*9+q.z)*.12,FY+.9+q.ph*1.7,WZ(q.z));q.s.scale.setScalar(.5+q.ph*1.1);q.s.material.opacity=.38*a*(1-q.ph)});
   const alive=E.fires.filter(f=>f.hp>0);E.light.intensity=(.25+.32*alive.length)*(.85+.15*Math.sin(E.t*11))*E.grow;
   if(E.done){step3parts(dt);return}
-  E.mark.position.y=FY+1.62+Math.sin(E.t*4)*.05;E.mark.rotation.y=E.t*2;
+  E.mark.position.y=FY+1.98+Math.sin(E.t*4)*.05;E.mark.rotation.y=E.t*2;
   /* 소화기함 문 */
   E.doorA+=((E.open?1.95:0)-E.doorA)*Math.min(1,dt*5);E.door.rotation.y=E.doorA;if(E.step===0)E.prop.visible=E.doorA>.12;
   /* 손에 든 소화기의 자세: 안전핀을 볼 때는 눈앞으로 들어 올린다 */
@@ -1062,7 +1063,7 @@ function ext3d(){
   const wantP=Math.atan2(.3-EYE,Math.max(.5,dist)),low=P.pitch<wantP+.24&&P.pitch>wantP-.42,near=dist<=4.6,far=dist<1.5,aimed=!!hit&&low&&near&&!far&&P.f===2;
   E.hit=aimed?hit:null;$('lnAim').classList.toggle('ok',E.hose&&aimed);
   if(E.step===2&&E.hose&&aimed)go(3);
-  if(E.step===0)say3(dExt>=2.7?'불이야! 교실 앞문 옆 벽에 있는 "소화기" 함을 찾아요':!E.open?'소화기함의 손잡이를 잡고 당겨서 문을 열어요':'안에 있는 빨간 소화기를 눌러서 꺼내요');
+  if(E.step===0)say3(dExt>=2.7?'불이야! 창 쪽 벽의 빨간 "소화기" 표지 아래에 있는 소화기함을 찾아요':!E.open?'소화기함의 손잡이를 잡고 당겨서 문을 열어요':'안에 있는 빨간 소화기를 눌러서 꺼내요');
   else if(E.step===1)say3('노란 안전핀 고리를 잡고 왼쪽으로 당겨요');
   else if(!E.hose)say3('몸통 옆에 걸린 호스 끝을 잡아요');
   else if(!near)say3('불 쪽으로 조금 더 가까이 가요. 3~4m쯤 떨어진 곳에서 뿌려요');
