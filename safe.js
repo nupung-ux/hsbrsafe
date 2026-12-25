@@ -295,7 +295,7 @@ function buildExitDoors(){const list=XDOORS.filter(d=>d[1]!==3).map(d=>[d[0],d[1
     [-1,1].forEach(sd=>{const j=new THREE.Mesh(new THREE.BoxGeometry(0.08,H+0.08,0.22),fr);j.position.set(sd*(w/2+0.04),H/2,0.02);G.add(j);});const top=new THREE.Mesh(new THREE.BoxGeometry(w+0.16,0.08,0.22),fr);top.position.set(0,H+0.04,0.02);G.add(top);
     scene.add(G);XD.push({G,x:d[0],z:d[1],k:0,leaves,inM});});}
 const cA=new THREE.Color(0x8f9bab),cB=new THREE.Color(0xffffff);
-function doorsTick(dt){const on=SF.state!=='idle'&&(SF.mode!=='fire'||SF.alarm);for(const D of XD){const near=on&&!inRoom&&P.f===0&&Math.hypot(P.x-D.x,P.z-D.z)<7||(SF.evac||[]).some(e=>e.N.g.visible&&Math.hypot(e.N.g.position.x-D.x,e.N.g.position.z-WZ(D.z))<4);
+function doorsTick(dt){const on=SF.state!=='idle'&&(SF.mode!=='fire'||SF.alarm);for(const D of XD){const near=on&&!inRoom&&P.f===0&&Math.hypot(P.x-D.x,P.z-D.z)<7||(SF.evac||[]).some(e=>e.N.g.visible&&Math.hypot(e.N.g.position.x-D.x,e.N.g.position.z-WZ(D.z))<4)||(SF.doorPts||[]).some(q=>Math.hypot(q[0]-D.x,q[1]-D.z)<4); /* doorPts: 첫 화면 이야기 영상에서 문 앞을 지나는 아이들 자리 */
     D.k+=((near?1:0)-D.k)*Math.min(1,dt*3.5);D.leaves.forEach(l=>{l[0].rotation.y=l[1]*D.k*1.75;});D.inM.color.copy(cA).lerp(cB,D.k);D.G.visible=P.f===0;}}
 
 /* ---------- 시작 화면 ---------- */

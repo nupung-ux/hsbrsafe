@@ -1,6 +1,6 @@
 # hsbrmap(3D 학교 탐방) -> hsbrsafe(안전 체험) 조립. 학교 탐방이 바뀌면 다시 돌리면 된다.
 import re,shutil,os,sys
-SRC=os.environ.get('SAFE_SRC','/home/claude/h203');DST='/home/claude/hsbrsafe';HERE='/home/claude/fire';VER='1.7'
+SRC=os.environ.get('SAFE_SRC','/home/claude/hsbrmap');DST='/home/claude/hsbrsafe';HERE='/home/claude/fire';VER='2.0'
 for n in ['bgm.mp3','rooms.js','rooms-aidream.js','logo.png','trees.js','flowers.js','school-gfx.js','school-gfx-assets.js','gfx-forest.webp','classroom-door.js','CREDITS-GFX.md']:
     shutil.copy(os.path.join(SRC,n),os.path.join(DST,n))
 if os.path.isdir(os.path.join(DST,'photos')): shutil.rmtree(os.path.join(DST,'photos'))
@@ -13,11 +13,10 @@ def rep(a,b,n=1):
 rep('<title>화성바른초 3D 학교 탐방</title>','<title>화성바른초 안전 체험</title>')
 rep('<div><b>화성바른초등학교</b><span>3D 학교 탐방</span></div>','<div><b>화성바른초등학교</b><span>안전 체험</span></div>')
 rep('<h1>화성바른초<br><em>3D 탐방</em></h1>','<h1>화성바른초 <em>안전 체험</em></h1>')
-rep('<p class="lead">정문과 후문에서 교실, 방과후 교실, 돌봄교실까지 <br>가는 길을 미리 걸어 보세요.</p>','<p class="lead">불이 났을 때 어떻게 대피해야 할까요? <br>우리 학교에서 미리 연습해 보세요.</p>')
+rep('<p class="lead">정문과 후문에서 교실, 방과후 교실, 돌봄교실까지 <br>가는 길을 미리 걸어 보세요.</p>','<p class="lead">재난이 일어나면 어떻게 대피해야 할까요? <br>우리 학교에서 미리 연습해 보세요.</p>')
 # 1.7 첫 화면: 학교 탐방과 다르게. 뒤에서 이야기 영상(intro.js)이 흐르고, 위에는 이야기 단계와 한 줄 설명, 아래에는 제목과 시작 단추
 rep('<div id="start" class="panel land"><div class="sheet">','<div id="start" class="panel land"><div id="introFx" aria-hidden="true"></div><div class="sheet">')
-rep('<div id="landNow"><i></i>지금 보이는 곳 <b id="landPlace">정문</b></div>','<div id="landNow" hidden><b id="landPlace"></b></div><ol id="landStory" aria-hidden="true"><li>평소</li><li>화재 경보</li><li>낮은 자세로</li><li>계단으로</li><li>운동장</li></ol><p id="landCap" aria-hidden="true"></p>')
-rep('<p class="eyebrow">바름을 품고 미래로 나아가는 화성바른교육</p>','<p class="eyebrow"><b>화재 대피 훈련</b>바름을 품고 미래로 나아가는 화성바른교육</p>')
+rep('<div id="landNow"><i></i>지금 보이는 곳 <b id="landPlace">정문</b></div>','<div id="landNow" hidden><b id="landPlace"></b></div><ol id="landStory" aria-hidden="true"><li>평소</li><li>경보</li><li>낮은 자세로</li><li>계단으로</li><li>운동장</li></ol><p id="landCap" aria-hidden="true"></p>')
 rep('id="btnEnter" data-go="1">입장하기 <span','id="btnEnter" data-go="1">체험 시작하기 <span')
 rep('</style>','''
 /* ===== 안전 체험 첫 화면(1.7) ===== */
@@ -29,7 +28,6 @@ rep('</style>','''
 #start.land .sheet{position:relative;z-index:1}
 body.introOn #start.land{background:linear-gradient(0deg,rgba(11,19,40,.93) 0%,rgba(11,19,40,.62) 24%,rgba(11,19,40,0) 50%),linear-gradient(180deg,rgba(11,19,40,.5) 0%,rgba(11,19,40,0) 20%)}
 #start.land h1{font-size:clamp(32px,4.6vw,62px)}
-#start.land .eyebrow b{background:#e5432e;color:#fff;border-radius:6px;padding:2px 9px;margin-right:8px;font-weight:800}
 #start.land .chips,#start.land .chips.mo{display:none!important}
 #landStory{position:absolute;top:clamp(18px,3vw,36px);right:clamp(20px,3.4vw,44px);display:flex;gap:6px;list-style:none;margin:0;padding:0;font-size:13px;font-weight:700}
 #landStory li{background:rgba(11,19,40,.62);border:1px solid rgba(255,255,255,.22);color:#aeb8cf;border-radius:999px;padding:5px 12px;white-space:nowrap}
@@ -46,7 +44,7 @@ body.introOn #start.land{background:linear-gradient(0deg,rgba(11,19,40,.93) 0%,r
 @media (prefers-reduced-motion:reduce){#start.alarm #introFx::after{animation:none;opacity:.5}}
 </style>''')
 rep('<span id="ver">버전 '+base+'</span>','<span id="ver">안전 체험 '+VER+' (학교 탐방 '+base+' 기반)</span>')
-i=s.find('<div class="step" data-step="2" hidden>');j=s.find('</div></div>\n<div id="loading">');assert 0<i<j
+i=s.find('<div class="step" data-step="2" hidden>');j=s.find('</div></div>\n<div id="charPanel"');assert 0<i<j
 step='''<div class="step" data-step="2" hidden>
     <h2>무엇을 해 볼까요?</h2>
     <div class="starts">
@@ -107,7 +105,7 @@ body.sfAlarm::before{content:"";position:fixed;inset:0;pointer-events:none;z-ind
 #sfAct button[data-done]{background:#12b76a;border-color:#0e9f5b;color:#fff}
 #sfAct button[data-done]::before{content:"✔ "}
 #sfAct button[aria-pressed="true"]{background:#f79009;border-color:#dc6803;color:#fff}
-body.safeOn #actBox,body.safeOn #btnFind,body.safeOn #btnHome,body.safeOn #floorBox{display:none}
+body.safeOn :is(#actBox,#btnFind,#btnHome,#btnFloor,#floorBox){display:none!important}
 body.sfSmoke::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at 50% 55%,rgba(60,60,64,.15),rgba(50,50,54,.62))}
 #sfResBody ul{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
 #sfResBody li{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:#f2f4f7;font-size:15px}
@@ -115,13 +113,13 @@ body.sfSmoke::after{content:"";position:fixed;inset:0;pointer-events:none;z-inde
 #sfResBody li small{display:block;color:#667085;font-size:12px}
 .sfScore{font-size:20px;margin:4px 0;text-align:center}.sfScore b{font-size:54px;color:var(--navy)}
 #sfResult .nav{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}#sfResult .nav button{min-height:44px;font-size:16px;flex:1}
-@media (max-width:640px){#sfHud{left:8px;right:8px;top:auto;bottom:auto;top:108px;transform:none;max-width:none;font-size:13px}#sfAct{right:10px;bottom:22px;gap:6px}#sfAct button{font-size:13px;padding:10px 10px}}
+@media (max-width:640px){#sfHud{left:8px;right:8px;bottom:auto;top:calc(var(--st) + var(--hit) + var(--mini) + 16px);transform:none;max-width:none;font-size:13px}#sfAct{right:10px;bottom:22px;gap:6px}#sfAct button{font-size:13px;padding:10px 10px}}
 '''
 k=s.find('</style>');s=s[:k]+css+s[k:]
 rep("].forEach(d=>{plate(gdB,d[0],d[1],d[2],d[3],d[4]||2.4,0,2.7,0.07,[0,0,d[5]||2,1]);plate(gdB,d[0],d[1],-d[2],-d[3],d[4]||2.4,0,2.7,0.03,[0,0,d[5]||2,1]);","].forEach(d=>{if(d[1]===3){plate(gdB,d[0],d[1],d[2],d[3],d[4]||2.4,0,2.7,0.07,[0,0,d[5]||2,1]);plate(gdB,d[0],d[1],-d[2],-d[3],d[4]||2.4,0,2.7,0.03,[0,0,d[5]||2,1]);}")
 rep("let y=-0.5*ACT.sitK,p=0;","let y=-0.5*ACT.sitK-(window.SAFE_CROUCH?0.5:0),p=0;")
 # 스크립트 주소의 버전 표기는 학교 탐방 쪽 숫자와 상관없이 안전 체험 버전으로 바꾼다(브라우저가 새 파일을 받게)
-s,_n=re.subn(r'(rooms|rooms-aidream|school-avatars|school-gfx-assets|school-gfx|classroom-door)\.js\?v=[0-9.]+',lambda m:m.group(1)+'.js?v=s'+VER,s);assert _n==6,_n
+s,_n=re.subn(r'(rooms|rooms-aidream|school-avatars|school-gfx-assets|school-gfx|school-ui|classroom-door)\.js\?v=[0-9.]+',lambda m:m.group(1)+'.js?v=s'+VER,s);assert _n==7,_n
 rep('</body>\n</html>','<script src="safe.js?v='+VER+'"></script>\n<script src="film.js?v='+VER+'"></script>\n<script src="intro.js?v='+VER+'"></script>\n</body>\n</html>')
 open(os.path.join(DST,'index.html'),'w',encoding='utf-8').write(s)
 # 아바타: 낮은 자세(crouch)
@@ -134,6 +132,11 @@ repa("      body.position.y = by;\n      rig.position.y = ry;","      // 낮은 
 repa('    get sitting() { return sit; },','    head,\n    get sitting() { return sit; },')
 repa('      if (name === "sit") {','      if (name === "crouch") { crouch = !!on; return crouch; }\n      if (name === "sit") {')
 open(os.path.join(DST,'school-avatars.js'),'w',encoding='utf-8').write(a)
+# 화면 단추 스크립트: 두 손가락 누름 처리에 안전 체험 단추(낮은 자세, 수건, 상황 선택지)도 넣는다
+u=open(os.path.join(SRC,'school-ui.js'),encoding='utf-8').read()
+_k="const TAPS='#actBox button,";assert u.count(_k)==1
+u=u.replace(_k,"const TAPS='#sfAct button,#sfHud button,#sfOpts button,#actBox button,")
+open(os.path.join(DST,'school-ui.js'),'w',encoding='utf-8').write(u)
 shutil.copy(os.path.join(HERE,'safe.js'),os.path.join(DST,'safe.js'))
 for n in ['film.js','intro.js','mp4-muxer.js','CREDITS-FILM.md']: shutil.copy(os.path.join(HERE,n),os.path.join(DST,n))
 shutil.copy(os.path.join(HERE,'alarm.mp3'),os.path.join(DST,'alarm.mp3'))
