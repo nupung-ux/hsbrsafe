@@ -844,7 +844,7 @@ LN.close=()=>{
    손잡이를 쥔 채 빗자루로 쓸듯이 뿌린다. 단추 대신 화면 속 소화기의 그 부분을 직접 만진다.
    ==================================================================== */
 const E={};
-const STEP3=['소화기 찾기','안전핀 뽑기','호스 잡고 겨누기','손잡이 쥐기','쓸듯이 뿌리기'];
+const STEP3=['소화기함 열고 꺼내기','안전핀 뽑기','호스 잡고 겨누기','손잡이 쥐기','쓸듯이 뿌리기'];
 const SAFE_MSG='실제로 불이 나면 어린이는 소화기를 찾으러 가지 않아요. "불이야!" 하고 알린 뒤 먼저 대피하고, 안전한 곳에서 119에 신고해요.';
 function css3d(){
  if($('ln3css'))return;const s=document.createElement('style');s.id='ln3css';s.textContent=`
@@ -907,7 +907,7 @@ function mkExt(){
  g.userData={pin,lever,clip,hand,tip:new THREE.Vector3(-.19,.327,-.4)};return g;
 }
 function hud3d(){
- const h=$('lnHud');let ol='';STEP3.forEach((t,i)=>{ol+='<li class="'+(i<E.step?'ok':i===E.step?'on':'')+'">'+(i?i+' ':'')+t+'</li>'});
+ const h=$('lnHud');let ol='';STEP3.forEach((t,i)=>{ol+='<li class="'+(i<E.step?'ok':i===E.step?'on':'')+'">'+t+'</li>'});
  h.innerHTML='<ol>'+ol+'</ol><p id="lnMsg" aria-live="polite"></p><div class="bar" id="lnBar"'+(E.step>=3?'':' hidden')+'><i></i></div><div class="row"><small>'+(E.step>=3?'남은 분말':'화면 속 소화기를 직접 만져요')+'</small><button type="button" id="lnQuit">그만하기</button></div>';
  h.hidden=false;$('lnQuit').onclick=leave3d;E.msg='';
 }
@@ -924,11 +924,11 @@ function quit3d(){
 }
 function reset3d(){
  const FY=2*FH;
- Object.assign(E,{step:0,pin:false,pull:0,hose:false,hold:false,charge:1,t:0,done:false,grow:0,pose:0,pinT:0,warn:-9,key:false});
+ Object.assign(E,{open:false,doorA:0,step:0,pin:false,pull:0,hose:false,hold:false,charge:1,t:0,done:false,grow:0,pose:0,pinT:0,warn:-9,key:false});
  E.fires.forEach(f=>{f.hp=1});E.parts.forEach(q=>{q.life=0;q.s.visible=false});
- E.prop.visible=true;E.mark.visible=true;E.held.visible=false;
+ E.prop.visible=false;E.mark.visible=true;E.held.visible=false;
  const u=E.held.userData;u.pin.visible=true;u.pin.position.set(-.03,.512,.012);u.pin.rotation.set(0,0,0);u.clip.visible=true;u.hand.visible=false;u.lever.rotation.z=.2;
- teleport(56.5,67.6,2,-Math.PI/2);P.pitch=0;hud3d();$('lnAim').hidden=true;
+ if(E.door)E.door.rotation.y=0;teleport(55.6,68.4,2,-Math.PI/2);P.pitch=0;hud3d();$('lnAim').hidden=true;
 }
 function ext3d(){
  if(LN.mode||LN.world)return;
@@ -936,25 +936,35 @@ function ext3d(){
  if(!S.ready){setTimeout(ext3d,250);return}
  LN.world='ext';css3d();if(window.INTRO&&INTRO.stop)INTRO.stop();
  S.enterWorld();document.body.classList.add('lnOn');setView(0);hero.visible=false;if(camera.parent!==scene)scene.add(camera);
- document.body.insertAdjacentHTML('beforeend','<div id="lnHud" hidden></div><div id="lnAim" hidden></div><div id="lnZones"><div class="lnZone" data-z="prop" role="button" tabindex="0" aria-label="소화기 들기" hidden></div><div class="lnZone" data-z="pin" role="button" tabindex="0" aria-label="안전핀 고리를 왼쪽으로 당기기" hidden></div><div class="lnZone" data-z="hose" role="button" tabindex="0" aria-label="호스 끝 잡기" hidden></div><div class="lnZone" data-z="lever" role="button" tabindex="0" aria-label="손잡이 누르고 있기" hidden></div></div><div id="lnCard" hidden><div></div></div>');
- const FY=2*FH,FX0=71,EXT=[61.4,66.95],G=new THREE.Group();scene.add(G);E.G=G;E.on=true;
+ document.body.insertAdjacentHTML('beforeend','<div id="lnHud" hidden></div><div id="lnAim" hidden></div><div id="lnZones"><div class="lnZone" data-z="door" role="button" tabindex="0" aria-label="소화기함 손잡이를 당겨 문 열기" hidden></div><div class="lnZone" data-z="prop" role="button" tabindex="0" aria-label="소화기 꺼내 들기" hidden></div><div class="lnZone" data-z="pin" role="button" tabindex="0" aria-label="안전핀 고리를 왼쪽으로 당기기" hidden></div><div class="lnZone" data-z="hose" role="button" tabindex="0" aria-label="호스 끝 잡기" hidden></div><div class="lnZone" data-z="lever" role="button" tabindex="0" aria-label="손잡이 누르고 있기" hidden></div></div><div id="lnCard" hidden><div></div></div>');
+ const FY=2*FH,FX0=71,EXT=[59.2,70.1],G=new THREE.Group();scene.add(G);E.G=G;E.on=true;
  const M=c=>new THREE.MeshLambertMaterial({color:c});
- /* 복도 벽 앞의 소화기와 표지 */
- const prop=mkExt();prop.position.set(EXT[0],FY,WZ(EXT[1]));prop.rotation.y=-Math.PI/2;G.add(prop);E.prop=prop;
- const stand=new THREE.Mesh(new THREE.BoxGeometry(.26,.04,.26),M(0x2b2f38));stand.position.set(EXT[0],FY+.02,WZ(EXT[1]));G.add(stand);
- const sm=new THREE.MeshBasicMaterial({map:cv2d(256,128,(k,w,h)=>{k.fillStyle='#d92d20';k.fillRect(0,0,w,h);k.fillStyle='#fff';k.font='900 76px "Noto Sans KR",sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText('소화기',w/2,h/2+4)})});
- const pole=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.25,10),M(0xd92d20));pole.position.set(EXT[0]+.2,FY+.62,WZ(EXT[1]-.14));G.add(pole);
- [1,-1].forEach(s=>{const sign=new THREE.Mesh(new THREE.PlaneGeometry(.46,.24),sm);sign.position.set(EXT[0]+.2+s*.012,FY+1.36,WZ(EXT[1]-.14));sign.rotation.y=-s*Math.PI/2;G.add(sign)});
- const mark=new THREE.Mesh(new THREE.ConeGeometry(.1,.22,4),new THREE.MeshBasicMaterial({color:0xfdb022}));mark.rotation.x=Math.PI;mark.position.set(EXT[0],FY+1.75,WZ(EXT[1]));G.add(mark);E.mark=mark;
+ /* 교실 앞문 옆 벽의 소화기함: 스테인리스 틀과 문, 세로로 쓴 "소화기", 왼쪽의 오목한 손잡이. 문을 열어야 소화기가 보인다 */
+ const V3=THREE.Vector3,steel=P3(0x9da3a9,85),steel2=P3(0xcdd1d5,70),dark=P3(0x24272b,10);
+ /* 벽이 실제로 그려지는 자리를 찾아 그 앞에 붙인다 */
+ let wz=WZ(69.75);try{const rc=new THREE.Raycaster(new V3(EXT[0],FY+.85,WZ(68.5)),new V3(0,0,1),0,5);rc.camera=camera;const h=rc.intersectObjects(scene.children,true).find(q=>q.object.visible&&q.object.isMesh&&q.distance>.2);if(h)wz=h.point.z}catch(e){}
+ const cab=new THREE.Group();cab.position.set(EXT[0],FY+.3,wz-.006);cab.rotation.y=Math.PI;G.add(cab);
+ const CW=.44,CH=.98,BW=.046,add=(geo,m,x,y,z,p)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);(p||cab).add(o);return o};
+ add(new THREE.BoxGeometry(CW,BW,.03),steel,0,CH-BW/2,.015);add(new THREE.BoxGeometry(CW,BW,.03),steel,0,BW/2,.015);
+ add(new THREE.BoxGeometry(BW,CH,.03),steel,-CW/2+BW/2,CH/2,.015);add(new THREE.BoxGeometry(BW,CH,.03),steel,CW/2-BW/2,CH/2,.015);
+ const inTex=cv2d(128,256,(k,w,h)=>{const g=k.createLinearGradient(0,0,w,0);g.addColorStop(0,'#101214');g.addColorStop(.18,'#2c3035');g.addColorStop(.82,'#2c3035');g.addColorStop(1,'#101214');k.fillStyle=g;k.fillRect(0,0,w,h);k.fillStyle='#0b0c0e';k.fillRect(0,0,w,26);k.fillStyle='#3b4046';k.fillRect(0,h-22,w,22)});
+ add(new THREE.PlaneGeometry(CW-2*BW,CH-2*BW),new THREE.MeshBasicMaterial({map:inTex}),0,CH/2,.003);
+ const prop=mkExt();prop.scale.set(.78,.78,.14);prop.position.set(-.02,BW+.012,.012);prop.visible=false;cab.add(prop);E.prop=prop;
+ const DW=CW-2*BW-.01,DH=CH-2*BW-.01,door=new THREE.Group();door.position.set(DW/2,CH/2,.02);cab.add(door);E.door=door;
+ add(new THREE.BoxGeometry(DW,DH,.012),steel2,-DW/2,0,0,door);
+ const tx=cv2d(128,512,(k,w,h)=>{k.clearRect(0,0,w,h);k.textAlign='center';k.textBaseline='middle';k.font='900 96px "Nanum Myeongjo","Noto Serif KR","Noto Sans KR",serif';['소','화','기'].forEach((s,i)=>{k.fillStyle='#4f3b0c';k.fillText(s,w/2+4,96+i*160+4);k.fillStyle='#b98a1c';k.fillText(s,w/2,96+i*160)})});
+ add(new THREE.PlaneGeometry(.14,.56),new THREE.MeshBasicMaterial({map:tx,transparent:true}),-DW/2+.04,.0,.0068,door);
+ add(new THREE.BoxGeometry(.038,.16,.004),P3(0xdfe3e7,95),-DW+.07,.0,.0065,door);const slot=add(new THREE.BoxGeometry(.022,.12,.005),dark,-DW+.07,.006,.0072,door);E.handle=slot;
+ const mark=new THREE.Mesh(new THREE.ConeGeometry(.09,.2,4),new THREE.MeshBasicMaterial({color:0xfdb022}));mark.rotation.x=Math.PI;mark.position.set(EXT[0],FY+1.62,wz-.2);G.add(mark);E.mark=mark;
  /* 불: 복도 끝 휴지통 세 곳. 연기가 함께 올라온다 */
  const ft=S.mkTex('flame'),st=S.mkTex('smoke'),bin=M(0x475467);E.fires=[];E.smoke=[];
- [66.9,67.6,68.3].forEach((z,i)=>{
+ [67.75,68.5,69.2].forEach((z,i)=>{
   const sp=[];for(let k=0;k<3;k++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:ft,transparent:true,depthWrite:false}));s.position.set(FX0+k*.16,FY+.55,WZ(z+(k-1)*.16));G.add(s);sp.push(s)}
   const b=new THREE.Mesh(new THREE.CylinderGeometry(.2,.17,.32,18),bin);b.position.set(FX0+.1,FY+.16,WZ(z));G.add(b);
   E.fires.push({z,hp:1,sp,ph:i*2.1});
   for(let k=0;k<3;k++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:st,transparent:true,depthWrite:false,opacity:0,color:0x55575c}));G.add(s);E.smoke.push({s,z,ph:Math.random()})}
  });
- const L=new THREE.PointLight(0xff7a2a,1.2,12);L.position.set(FX0-.5,FY+1.2,WZ(67.6));G.add(L);E.light=L;
+ const L=new THREE.PointLight(0xff7a2a,1.2,12);L.position.set(FX0-.5,FY+1.2,WZ(68.5));G.add(L);E.light=L;
  /* 손에 든 소화기(카메라에 붙인다) */
  const held=mkExt();held.visible=false;camera.add(held);E.held=held;
  /* 분말 */
@@ -965,12 +975,15 @@ function ext3d(){
  const PC=new THREE.PerspectiveCamera(),v3=new THREE.Vector3(),v4=new THREE.Vector3();
  const basis=()=>{const cp=Math.cos(P.pitch),sp=Math.sin(P.pitch),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);return {fw:[-sy*cp,sp,-cy*cp],rt:[cy,0,-sy],up:[sy*sp,cp,cy*sp],eye:[P.x,P.y+EYE,P.z]}};
  function w2s(x,y,z){const b=basis();PC.fov=camera.fov;PC.aspect=camera.aspect;PC.near=.1;PC.far=700;PC.updateProjectionMatrix();PC.position.set(b.eye[0],b.eye[1],WZ(b.eye[2]));PC.lookAt(b.eye[0]+b.fw[0]*6,b.eye[1]+b.fw[1]*6,WZ(b.eye[2]+b.fw[2]*6));PC.updateMatrixWorld();v3.set(x,y,WZ(z)).project(PC);return v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1?[(v3.x+1)/2*innerWidth,(1-v3.y)/2*innerHeight]:null}
+ const vo=new THREE.Vector3();function o2s(o){const b=basis();PC.fov=camera.fov;PC.aspect=camera.aspect;PC.near=.1;PC.far=700;PC.updateProjectionMatrix();PC.position.set(b.eye[0],b.eye[1],WZ(b.eye[2]));PC.lookAt(b.eye[0]+b.fw[0]*6,b.eye[1]+b.fw[1]*6,WZ(b.eye[2]+b.fw[2]*6));PC.updateMatrixWorld();o.updateWorldMatrix(true,false);vo.setFromMatrixPosition(o.matrixWorld).project(PC);return vo.z<1&&Math.abs(vo.x)<1.05&&Math.abs(vo.y)<1.05?[(vo.x+1)/2*innerWidth,(1-vo.y)/2*innerHeight]:null}
  function h2s(x,y,z){held.updateMatrix();v4.set(x,y,z).applyMatrix4(held.matrix).applyMatrix4(camera.projectionMatrix);return [(v4.x+1)/2*innerWidth,(1-v4.y)/2*innerHeight]}
  const Z={};document.querySelectorAll('#lnZones .lnZone').forEach(e=>Z[e.dataset.z]=e);
  function zone(e,c,w,h){if(!c){e.hidden=true;return}e.hidden=false;e.style.width=w+'px';e.style.height=h+'px';e.style.transform='translate('+(c[0]-w/2).toFixed(1)+'px,'+(c[1]-h/2).toFixed(1)+'px)'}
  /* 단계 진행 */
  const go=n=>{E.step=n;hud3d()};
- function pick(){if(E.step!==0||E.done)return;if(Math.hypot(P.x-EXT[0],P.z-EXT[1])>2.6){toast('소화기 가까이 가요');return}E.prop.visible=false;E.mark.visible=false;held.visible=true;E.pose=1;go(1)}
+ const nearCab=()=>Math.hypot(P.x-EXT[0],P.z-EXT[1])<2.7;
+ function openDoor3(){if(E.step!==0||E.open||E.done)return;if(!nearCab()){toast('소화기함 가까이 가요');return}E.open=true;E.mark.visible=false}
+ function pick(){if(E.step!==0||E.done)return;if(!E.open){openDoor3();return}if(E.doorA<1.2)return;if(!nearCab()){toast('소화기함 가까이 가요');return}E.prop.visible=false;held.visible=true;E.pose=1;go(1)}
  function pinOut(){if(E.step!==1)return;E.pin=true;E.pinT=0;E.pull=0;go(2);toast('안전핀을 뽑았어요')}
  function takeHose(){if(E.step!==2||E.hose)return;E.hose=true;const u=held.userData;u.clip.visible=false;u.hand.visible=true;$('lnAim').hidden=false;toast('호스 끝을 잡았어요. 불의 아래쪽을 향해요')}
  function press(v){
@@ -980,6 +993,10 @@ function ext3d(){
   E.hold=false;return true}
  /* 만지기 */
  Z.prop.onclick=pick;
+ let doorP=null;
+ Z.door.onpointerdown=e=>{if(E.open)return;e.preventDefault();doorP=[e.clientX,e.clientY];try{Z.door.setPointerCapture(e.pointerId)}catch(_){}};
+ Z.door.onpointermove=e=>{if(doorP&&Math.hypot(e.clientX-doorP[0],e.clientY-doorP[1])>22){doorP=null;openDoor3()}};
+ Z.door.onpointerup=()=>{if(doorP){doorP=null;openDoor3()}};Z.door.onpointercancel=()=>{doorP=null};
  let pinP=null;
  Z.pin.onpointerdown=e=>{if(E.step!==1)return;e.preventDefault();Z.pin.setPointerCapture(e.pointerId);pinP={id:e.pointerId,x:e.clientX}};
  Z.pin.onpointermove=e=>{if(!pinP||pinP.id!==e.pointerId)return;E.pull=clamp(pinP.x-e.clientX,0,120);if(E.pull>=72){pinP=null;pinOut()}};
@@ -997,7 +1014,7 @@ function ext3d(){
  on(window,'blur',stopAll);on(document,'visibilitychange',stopAll);
  /* 글쇠: Enter나 스페이스로 한 단계씩, 뿌릴 때는 누르고 있기 */
  on(window,'keydown',e=>{if(!E.on||!$('lnCard').hidden||!['Enter','Space'].includes(e.code))return;if(e.target.tagName==='BUTTON')return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
-  if(E.step===0)pick();else if(E.step===1)pinOut();else if(!E.hose)takeHose();else{E.key=true;press(true)}},true);
+  if(E.step===0){if(E.open)pick();else openDoor3()}else if(E.step===1)pinOut();else if(!E.hose)takeHose();else{E.key=true;press(true)}},true);
  on(window,'keyup',e=>{if(E.key&&['Enter','Space'].includes(e.code)){E.key=false;press(false)}},true);
  function done3(ok){
   /* 손잡이를 누르던 손을 뗄 때 결과 카드의 단추가 잘못 눌리지 않게 잠깐 잠근다 */
@@ -1007,8 +1024,8 @@ function ext3d(){
    +'<p><b>기억해요.</b> '+SAFE_MSG+'</p><div class="nav"><button type="button" id="lnOut">그만하기</button><button type="button" class="primary" id="lnAgain">다시 해 보기</button></div>');
   $('lnOut').onclick=()=>{if(!E.lock)leave3d()};$('lnAgain').onclick=()=>{if(E.lock)return;card3('');reset3d()};
  }
- card3('<h2>소화기 사용법</h2><p><b>'+SAFE_MSG+'</b></p><p>여기서는 소화기를 어떻게 쓰는지 미리 알아 두는 연습을 해요. 곧 복도 끝 휴지통에서 작은 불이 나요. 소화기를 찾아 들고, 화면 속 소화기를 직접 만져서 순서대로 써 보세요.</p><ol><li>안전핀 고리를 당겨 뽑아요</li><li>호스 끝을 잡고 불의 아래쪽을 향해요</li><li>손잡이를 꾹 누르고 있어요</li><li>빗자루로 쓸듯이 좌우로 뿌려요</li></ol><div class="nav"><button type="button" id="lnOut">그만하기</button><button type="button" id="lnSvg">가까이서 순서만 연습</button><button type="button" class="primary" id="lnGo">시작하기</button></div>');
- $('lnGo').onclick=()=>{card3('');toast('앗! 복도 끝 휴지통에서 불이 났어요')};$('lnOut').onclick=leave3d;
+ card3('<h2>소화기 사용법</h2><p><b>'+SAFE_MSG+'</b></p><p>여기서는 소화기를 어떻게 쓰는지 미리 알아 두는 연습을 해요. 곧 복도 휴지통에서 작은 불이 나요. 교실 앞문 옆 벽의 소화기함을 열어 소화기를 꺼내고, 화면 속 소화기를 직접 만져서 순서대로 써 보세요.</p><ol><li>안전핀 고리를 당겨 뽑아요</li><li>호스 끝을 잡고 불의 아래쪽을 향해요</li><li>손잡이를 꾹 누르고 있어요</li><li>빗자루로 쓸듯이 좌우로 뿌려요</li></ol><div class="nav"><button type="button" id="lnOut">그만하기</button><button type="button" id="lnSvg">가까이서 순서만 연습</button><button type="button" class="primary" id="lnGo">시작하기</button></div>');
+ $('lnGo').onclick=()=>{card3('');toast('앗! 복도 휴지통에서 불이 났어요')};$('lnOut').onclick=leave3d;
  $('lnSvg').onclick=()=>{quit3d();offs.forEach(f=>{try{f()}catch(e){}});offs=[];launch('ext')};
  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));let last=0;
  function tick(now){
@@ -1022,7 +1039,9 @@ function ext3d(){
   E.smoke.forEach(q=>{const f=E.fires.find(x=>x.z===q.z),a=f.hp>0?Math.min(E.grow,f.hp):0;q.ph=(q.ph+dt*.32)%1;q.s.position.set(FX0+.1+Math.sin(q.ph*9+q.z)*.12,FY+.9+q.ph*1.7,WZ(q.z));q.s.scale.setScalar(.5+q.ph*1.1);q.s.material.opacity=.38*a*(1-q.ph)});
   const alive=E.fires.filter(f=>f.hp>0);E.light.intensity=(.25+.32*alive.length)*(.85+.15*Math.sin(E.t*11))*E.grow;
   if(E.done){step3parts(dt);return}
-  E.mark.position.y=FY+1.75+Math.sin(E.t*4)*.06;E.mark.rotation.y=E.t*2;
+  E.mark.position.y=FY+1.62+Math.sin(E.t*4)*.05;E.mark.rotation.y=E.t*2;
+  /* 소화기함 문 */
+  E.doorA+=((E.open?1.95:0)-E.doorA)*Math.min(1,dt*5);E.door.rotation.y=E.doorA;if(E.step===0)E.prop.visible=E.doorA>.12;
   /* 손에 든 소화기의 자세: 안전핀을 볼 때는 눈앞으로 들어 올린다 */
   const want=E.step===1?(asp<1?[.07,-.47,-.78]:[.05,-.44,-.5]):E.step===2&&!E.hose?(asp<1?[0,-.5,-.75]:[.12,-.4,-.72]):(asp<1?[.03,-.66,-.7]:[.2,-.66,-.7]),k=Math.min(1,dt*7);
   held.position.x+=(want[0]-held.position.x)*k;held.position.y+=(want[1]-held.position.y)*k;held.position.z+=(want[2]-held.position.z)*k;held.rotation.set(E.step===1?.1:.04,E.step===1?0:-.12,0);
@@ -1032,7 +1051,9 @@ function ext3d(){
   u.lever.rotation.z=E.hold?.03:.2;
   /* 만질 곳 표시 */
   const dExt=Math.hypot(P.x-EXT[0],P.z-EXT[1]);
-  zone(Z.prop,E.step===0&&dExt<2.6?w2s(EXT[0],FY+.3,EXT[1]):null,96,96+ (innerHeight>600?40:0));
+  const near0=E.step===0&&dExt<2.7;
+  zone(Z.door,near0&&!E.open?o2s(E.handle):null,84,112);
+  zone(Z.prop,near0&&E.open&&E.doorA>1.2?o2s(E.prop.children[0]):null,92,128);
   zone(Z.pin,E.step===1?h2s(-.108-E.pull/Math.max(60,ppu),.512,.012):null,Math.max(76,.11*ppu),Math.max(76,.11*ppu));
   zone(Z.hose,E.step===2&&!E.hose?h2s(.115,.1,.03):null,Math.max(76,.1*ppu),Math.max(84,.16*ppu));
   const lc=h2s(.11,.535,0);zone(Z.lever,E.step>=2&&E.hose?lc:null,clamp(Math.min(.26*ppu,2*Math.min(lc[0],innerWidth-lc[0])-10),84,320),Math.max(76,.11*ppu));Z.lever.classList.toggle('hold',E.hold);Z.lever.classList.toggle('dim',E.step<3&&!E.hold);
@@ -1041,7 +1062,7 @@ function ext3d(){
   const wantP=Math.atan2(.3-EYE,Math.max(.5,dist)),low=P.pitch<wantP+.24&&P.pitch>wantP-.42,near=dist<=4.6,far=dist<1.5,aimed=!!hit&&low&&near&&!far&&P.f===2;
   E.hit=aimed?hit:null;$('lnAim').classList.toggle('ok',E.hose&&aimed);
   if(E.step===2&&E.hose&&aimed)go(3);
-  if(E.step===0)say3(dExt<2.6?'빨간 소화기를 눌러서 들어요':'불이야! 먼저 소화기를 찾아요. 빨간 "소화기" 표지 아래에 있어요');
+  if(E.step===0)say3(dExt>=2.7?'불이야! 교실 앞문 옆 벽에 있는 "소화기" 함을 찾아요':!E.open?'소화기함의 손잡이를 잡고 당겨서 문을 열어요':'안에 있는 빨간 소화기를 눌러서 꺼내요');
   else if(E.step===1)say3('노란 안전핀 고리를 잡고 왼쪽으로 당겨요');
   else if(!E.hose)say3('몸통 옆에 걸린 호스 끝을 잡아요');
   else if(!near)say3('불 쪽으로 조금 더 가까이 가요. 3~4m쯤 떨어진 곳에서 뿌려요');
