@@ -85,7 +85,7 @@ function routeVia(f,x,z,si){if(!FLD)buildFields();const S=SHAFTS[si];if(!S||f===
 function roomRoute(o){const s=doorSpotOut(o);if(!canStand(o.f,s[0],s[1]))return null;const si=desig(o),g0=gateOfRoom(o);let r=si>=0?routeVia(o.f,s[0],s[1],si):null;if(r){r.desig=true;return r;}
   if(g0){const p0=gateRoute0(s[0],s[1],g0);if(p0){r=[{f:0,pts:p0}];r.len=segLen(r);r.desig=true;return r;}}
   r=route(o.f,s[0],s[1]);if(r)r.desig=si<0&&!g0;return r;}
-SF.roomRoute=roomRoute;SF.desig=desig;
+SF.roomRoute=roomRoute;SF.desig=desig;SF.mkTex=k=>mkTex(k);SF.resample=s=>resample(s);
 function route(f,x,z){if(!FLD)buildFields();const segs=[];let cf=f,cx0=x,cz0=z,guard=0;
   while(guard++<8){const tr=trace(cf,cx0,cz0);if(!tr)return null;const sm=smooth(cf,tr);
     segs.push({f:cf,pts:sm.map(p=>[p[0],groundH(p[0],p[1],cf),p[1]])});
