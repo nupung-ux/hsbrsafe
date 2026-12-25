@@ -1,6 +1,8 @@
 # hsbrmap(3D 학교 탐방) -> hsbrsafe(안전 체험) 조립. 학교 탐방이 바뀌면 다시 돌리면 된다.
 import re,shutil,os,sys
 SRC=os.environ.get('SAFE_SRC','/home/claude/hsbrmap');DST='/home/claude/hsbrsafe';HERE='/home/claude/fire';VER='2.2'
+# learn.js만 따로 캐시 갱신(직접 조작형 학습 화면)
+LVER='2.2-touch1'
 for n in ['bgm.mp3','rooms.js','rooms-aidream.js','logo.png','trees.js','flowers.js','school-gfx.js','school-gfx-assets.js','gfx-forest.webp','classroom-door.js','CREDITS-GFX.md']:
     shutil.copy(os.path.join(SRC,n),os.path.join(DST,n))
 if os.path.isdir(os.path.join(DST,'photos')): shutil.rmtree(os.path.join(DST,'photos'))
@@ -123,7 +125,9 @@ rep("].forEach(d=>{plate(gdB,d[0],d[1],d[2],d[3],d[4]||2.4,0,2.7,0.07,[0,0,d[5]|
 rep("let y=-0.5*ACT.sitK,p=0;","let y=-0.5*ACT.sitK-(window.SAFE_CROUCH?0.5:0),p=0;")
 # 스크립트 주소의 버전 표기는 학교 탐방 쪽 숫자와 상관없이 안전 체험 버전으로 바꾼다(브라우저가 새 파일을 받게)
 s,_n=re.subn(r'(rooms|rooms-aidream|school-avatars|school-gfx-assets|school-gfx|school-ui|classroom-door)\.js\?v=[0-9.]+',lambda m:m.group(1)+'.js?v=s'+VER,s);assert _n==7,_n
-rep('</body>\n</html>','<script src="safe.js?v='+VER+'"></script>\n<script src="film.js?v='+VER+'"></script>\n<script src="intro.js?v='+VER+'"></script>\n<script src="learn.js?v='+VER+'"></script>\n</body>\n</html>')
+# 소화기, 소방차 학습 화면이 떠 있는 동안에는 학교 배경을 다시 그리지 않는다
+rep("function frame(now){requestAnimationFrame(frame);if(!$('charPanel').hidden){last=now;return;}","function frame(now){requestAnimationFrame(frame);if(window.LEARN && window.LEARN.mode){last=now;return;}if(!$('charPanel').hidden){last=now;return;}")
+rep('</body>\n</html>','<script src="safe.js?v='+VER+'"></script>\n<script src="film.js?v='+VER+'"></script>\n<script src="intro.js?v='+VER+'"></script>\n<script src="learn.js?v='+LVER+'"></script>\n</body>\n</html>')
 open(os.path.join(DST,'index.html'),'w',encoding='utf-8').write(s)
 # 아바타: 낮은 자세(crouch)
 a=open(os.path.join(SRC,'school-avatars.js'),encoding='utf-8').read()

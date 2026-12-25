@@ -2699,7 +2699,7 @@ function tourStep(dt){tourT+=dt;if(tourT>=(TOUR[tourI].d||TOUR_D)){tourT=0;tourI
     if(!pt)camera.rotateY(0.3);else camera.rotateX(-0.2);return;}
   orbitCam=false;scene.fog.near=140;scene.fog.far=460;if(farApts)farApts.visible=true;camNear(0.1);
   camera.position.set(L(S.a,S.b,0),L(S.a,S.b,1),L(S.a,S.b,2));tv1.set(L(S.la,S.lb,0),L(S.la,S.lb,1),L(S.la,S.lb,2));camera.lookAt(tv1);}
-function frame(now){requestAnimationFrame(frame);if(!$('charPanel').hidden){last=now;return;}const rawDt=(now-last)/1000,dt=Math.min(0.05,rawDt);last=now;resize();if(started)updFloorBtns();
+function frame(now){requestAnimationFrame(frame);if(window.LEARN && window.LEARN.mode){last=now;return;}if(!$('charPanel').hidden){last=now;return;}const rawDt=(now-last)/1000,dt=Math.min(0.05,rawDt);last=now;resize();if(started)updFloorBtns();
   moving=false;
   const modal=!$('start').hidden||!$('findPanel').hidden||!$('mapPanel').hidden||skyMode;
   if(!modal&&inRoom)roomMove(dt);else if(!modal){doorWalk(dt);let fw=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jv.y,st=(keys.KeyD?1:0)-(keys.KeyA?1:0),turn=(keys.ArrowLeft||keys.KeyQ?1:0)-(keys.ArrowRight||keys.KeyE?1:0)-(Math.abs(jv.x)>0.25?jv.x:0)*0.9;
@@ -3137,6 +3137,6 @@ window.__t.doAct=doAct;window.__t.ACT=ACT;
 <script src="safe.js?v=2.2"></script>
 <script src="film.js?v=2.2"></script>
 <script src="intro.js?v=2.2"></script>
-<script src="learn.js?v=2.2"></script>
+<script src="learn.js?v=2.2-touch1"></script>
 </body>
 </html>
