@@ -5,6 +5,8 @@
 const $=id=>document.getElementById(id),demo=!!window.HSBR_PREVIEW;
 const S=window.SAFE, LN=window.LEARN={mode:null};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+/* 화면을 닫을 때 떼어 낼 것들 */
+let offs=[];const on=(t,ev,f,o)=>{t.addEventListener(ev,f,o);offs.push(()=>t.removeEventListener(ev,f,o))};
 const styles=document.createElement('style');
 styles.textContent=`
 #start .sheet:has(.step[data-step="2"]:not([hidden])){width:min(94vw,906px);background:#f6f8fa;border:0;border-radius:26px;padding:clamp(14px,3vw,32px);color:#112d49;box-shadow:0 14px 48px #0b274244;max-height:94dvh;overflow:auto}
@@ -77,27 +79,30 @@ if(menu){
  if(!demo){
   const row=document.createElement('div');row.className='hsFast';
   row.innerHTML='<button type="button">소화기 사용법</button><button type="button">소방차 알아보기</button>';
-  $('btnEnter').after(row);row.children[0].onclick=()=>launch('ext');row.children[1].onclick=()=>launch('truck');
+  $('btnEnter').after(row);row.children[0].onclick=()=>LN.ext();row.children[1].onclick=()=>LN.truck();
   menu.querySelector('[data-go="1"]').textContent='← 캐릭터 선택';
  }
 }
 let root,main,msg,count,modal;
-const home=()=>{const url=new URL(location.href);url.searchParams.delete('mode');url.searchParams.delete('room');url.searchParams.delete('fire');url.searchParams.delete('sel');location.href=url.href;};
+const home=()=>{if(!demo){LN.close();if(typeof startStep==='function')startStep(0);return}const url=new URL(location.href);url.searchParams.delete('mode');url.searchParams.delete('room');url.searchParams.delete('fire');url.searchParams.delete('sel');location.href=url.href;};
 function tell(t,sub=''){msg.innerHTML=t+(sub?'<small>'+sub+'</small>':'')}
-function show(title,html,action,cb){
+function show(title,html,action,cb,extra){
  const prev=document.activeElement;
- modal.hidden=false;modal.innerHTML='<article role="dialog" aria-modal="true" aria-labelledby="hlTitle"><h2 id="hlTitle">'+title+'</h2><p>'+html+'</p><button type="button" class="hlGo">'+action+'</button></article>';
- const ok=modal.querySelector('button');ok.focus();ok.onclick=()=>{modal.hidden=true;prev?.focus?.();if(cb)cb()};
+ modal.hidden=false;modal.innerHTML='<article role="dialog" aria-modal="true" aria-labelledby="hlTitle"><h2 id="hlTitle">'+title+'</h2><p>'+html+'</p>'+(extra?'<button type="button" class="hlGo" data-op>'+extra[0]+'</button>':'')+'<button type="button" data-close'+(extra?'':' class="hlGo"')+'>'+action+'</button></article>';
+ const ok=modal.querySelector('[data-close]'),op=modal.querySelector('[data-op]'),shut=()=>{modal.hidden=true;prev?.focus?.()};
+ /* 장비를 누른 손가락이 떨어지면서 방금 뜬 단추까지 눌리는 일을 막는다 */
+ const t0=performance.now(),late=()=>performance.now()-t0>380;
+ (op||ok).focus();ok.onclick=()=>{if(!late())return;shut();if(cb)cb()};if(op)op.onclick=()=>{if(!late())return;shut();extra[1]()};
 }
 function launch(mode){
- if(LN.mode)return;LN.mode=mode;
+ if(LN.mode||LN.world)return;LN.mode=mode;
  $('start').hidden=true;
  if(!demo){window.INTRO?.stop();document.body.classList.add('landing');}
  root=document.createElement('section');root.id='hsl';root.lang='ko';
  root.innerHTML='<div class="hlTop"><button type="button" id="hlHome">← 처음</button><strong>'+(mode==='ext'?'소화기 사용법':'119 소방펌프차')+'</strong><span id="hlCount"></span></div><div class="hlMain"></div><div class="hlMsg" aria-live="polite"></div><div class="hlModal" hidden></div>';
  document.body.append(root);main=root.querySelector('.hlMain');msg=root.querySelector('.hlMsg');count=$('hlCount');modal=root.querySelector('.hlModal');$('hlHome').onclick=home;
- window.addEventListener('keydown',e=>{
-  if(!modal.hidden){if(e.key==='Tab'){e.preventDefault();modal.querySelector('button').focus()}if(e.key==='Escape')modal.querySelector('button').click();e.stopImmediatePropagation();return}
+ on(window,'keydown',e=>{
+  if(!modal.hidden){if(e.key==='Tab'){e.preventDefault();const b=[...modal.querySelectorAll('button')];b[(b.indexOf(document.activeElement)+1)%b.length].focus()}if(e.key==='Escape')modal.querySelector('[data-close]').click();e.stopImmediatePropagation();return}
   if(e.key==='Escape'){home();return}
   if(e.target.closest?.('#hsl')||e.target===document.body){
    if(LN.key&&(e.target.tagName!=='BUTTON'||e.code.startsWith('Arrow')))LN.key(e);e.stopImmediatePropagation();
@@ -267,14 +272,14 @@ function ext(){
   place()
  }
  svg.onpointerup=svg.onpointercancel=svg.onlostpointercapture=up;
- window.addEventListener('blur',release);document.addEventListener('visibilitychange',release);
+ on(window,'blur',release);on(document,'visibilitychange',release);
  LN.key=e=>{
   if(X.done)return;
   if(['Space','Enter','ArrowRight','ArrowLeft'].includes(e.code))e.preventDefault();
   if(['Space','Enter'].includes(e.code)&&!e.repeat){if(X.step<3)step(X.step+1);else spray()}
   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){goal=clamp(goal+(e.code==='ArrowLeft'?-18:18),598,872);place()}
  };
- window.addEventListener('keyup',e=>{if(['Enter','Space'].includes(e.code)){X.hold=false;place()}},true);
+ on(window,'keyup',e=>{if(['Enter','Space'].includes(e.code)){X.hold=false;place()}},true);
  let prev=performance.now();
  function tick(t){
   const dt=clamp((t-prev)/1000,0,.075);prev=t;
@@ -295,9 +300,9 @@ function ext(){
    }
    X.hp.forEach((h,i)=>$('hlF'+i).setAttribute('transform','scale('+Math.sqrt(h)+')'));
   }
-  requestAnimationFrame(tick)
+  if(svg.isConnected)requestAnimationFrame(tick)
  }
- layout();step(0);new ResizeObserver(layout).observe(main);requestAnimationFrame(tick);
+ layout();step(0);const ro=new ResizeObserver(layout);ro.observe(main);offs.push(()=>ro.disconnect());requestAnimationFrame(tick);
 }
 
 const ITEMS={
@@ -588,9 +593,9 @@ function truck(){
  }
  function describe(id){
   T.found.add(id);count.textContent=T.found.size+' / 15 발견';
-  const it=ITEMS[id];show(it[0],it[1]+(T.found.size===15?'<br><br>장비 15가지를 모두 살펴봤어요!':''),'계속 살펴보기');
+  const it=ITEMS[id];stopOp();show(it[0],it[1]+(T.found.size===15?'<br><br>장비 15가지를 모두 살펴봤어요!':''),'계속 살펴보기',null,OPS[id]?['작동해 보기',()=>runOp(id)]:null);
  }
- function normal(){tell('은색 셔터를 눌러 장비함을 열어 보세요.','끌어서 회전 · 두 손가락이나 휠로 확대 · 실제 장비 배치는 차량마다 달라요.')}
+ function normal(){tell('은색 셔터를 눌러 장비함을 열어 보세요.','장비를 누르면 설명이 나오고, 작동해 볼 수 있어요. 끌면 돌아가요. 실제 장비 배치는 차량마다 달라요.')}
  function setBay(b){
   b.open=!b.open;
   if(b.open){
@@ -599,14 +604,14 @@ function truck(){
   }else{pose(b.sd>0?0:PI,.16);normal()}
   dirty=true
  }
- [['전체',.68,.255],['왼쪽',0,.13],['오른쪽',PI,.13],['뒤',-PI/2,.13],['위',.14,1.18]].forEach(([t,y,p])=>btn(bar,t,()=>{pose(y,p,t==='뒤'?1.01:1);normal()}));
+ [['전체',.68,.255],['왼쪽',0,.13],['오른쪽',PI,.13],['뒤',-PI/2,.13],['위',.14,1.18]].forEach(([t,y,p])=>btn(bar,t,()=>{stopOp();pose(y,p,t==='뒤'?1.01:1);normal()}));
  const all=btn(bar,'모두 열기',()=>{
   const open=T.bays.some(b=>!b.open);T.bays.forEach(b=>b.open=open);
   pose(Math.cos(T.yaw)>0?0:PI,.15);
   if(open)tell('열린 칸의 장비를 눌러 보세요.','반대쪽으로 돌리면 다른 장비가 보여요.');else normal()
  });
  const catalog=document.createElement('div');catalog.className='hlCatalog';catalog.hidden=true;main.append(catalog);
- const list=btn(bar,'장비 목록',()=>{
+ const list=btn(bar,'장비 목록',()=>{stopOp();
   catalog.hidden=!catalog.hidden;list.textContent=catalog.hidden?'장비 목록':'목록 닫기';
   if(catalog.hidden){normal();return}
   tell('살펴보고 싶은 장비를 골라 보세요.','확인한 장비는 이름 앞에 표시가 생겨요.')
@@ -619,12 +624,159 @@ function truck(){
    describe(id)
   }))
  });
+ list.dataset.list=1;
+ /* ---------- 장비 작동해 보기: 설명 카드의 "작동해 보기"를 누르면 그 장비가 몇 초 동안 움직인다 ---------- */
+ const WN=1600,wpos=new Float32Array(WN*3),wvel=new Float32Array(WN*3),wlife=new Float32Array(WN),wgrav=new Float32Array(WN);
+ for(let i=0;i<WN;i++)wpos[i*3+1]=-99;
+ const wgeo=new THREE.BufferGeometry();wgeo.setAttribute('position',new THREE.BufferAttribute(wpos,3));
+ const dotTex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const k=c.getContext('2d'),r=k.createRadialGradient(16,16,1,16,16,15);r.addColorStop(0,'rgba(235,248,255,1)');r.addColorStop(.35,'rgba(96,176,255,.95)');r.addColorStop(1,'rgba(40,128,240,0)');k.fillStyle=r;k.fillRect(0,0,32,32);return new THREE.CanvasTexture(c)})();
+ const wmat=new THREE.PointsMaterial({map:dotTex,color:0xffffff,size:.3,transparent:true,depthWrite:false,opacity:.95});
+ const water=new THREE.Points(wgeo,wmat);water.frustumCulled=false;scene.add(water);
+ let wi=0,acc=0;
+ function emit(o,d,speed,spread,n,life=1.1,grav=6){
+  for(let k=0;k<n;k++){
+   const i=wi=(wi+1)%WN,j=()=>(Math.random()-.5)*2*spread;
+   wpos[i*3]=o.x;wpos[i*3+1]=o.y;wpos[i*3+2]=o.z;
+   wvel[i*3]=(d.x+j())*speed;wvel[i*3+1]=(d.y+j())*speed;wvel[i*3+2]=(d.z+j())*speed;
+   wlife[i]=life*(.7+Math.random()*.5);wgrav[i]=grav
+  }
+ }
+ function stepWater(dt){
+  for(let i=0;i<WN;i++){
+   if(wlife[i]<=0)continue;
+   wlife[i]-=dt;wvel[i*3+1]-=wgrav[i]*dt;
+   wpos[i*3]+=wvel[i*3]*dt;wpos[i*3+1]+=wvel[i*3+1]*dt;wpos[i*3+2]+=wvel[i*3+2]*dt;
+   if(wlife[i]<=0||wpos[i*3+1]<.01){wlife[i]=0;wpos[i*3+1]=-99}
+  }
+  wgeo.attributes.position.needsUpdate=true
+ }
+ const rate=(perSec,dt)=>{acc+=perSec*dt;const n=Math.floor(acc);acc-=n;return n};
+ const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+ const FX=group(scene);let OP=null,saved=[],au=null;
+ const keep=o=>{saved.push([o,o.position.clone(),o.quaternion.clone(),o.scale.clone(),o.visible]);return o};
+ const itemOf=id=>{let f=null;G.traverse(o=>{if(!f&&o.userData.item===id)f=o});return f};
+ const bayOf=id=>T.bays.find(b=>{let f=false;b.items.traverse(o=>{if(o.userData.item===id)f=true});return f});
+ const wp=(o,x,y,z)=>{o.updateWorldMatrix(true,false);return o.localToWorld(new V(x,y,z))};
+ /* 부모의 XY 평면에서 (cx,cy)를 축으로 돌리기 */
+ function spinZ(g,cx,cy,a){g.rotation.z=a;g.position.x=cx-(cx*Math.cos(a)-cy*Math.sin(a));g.position.y=cy-(cx*Math.sin(a)+cy*Math.cos(a))}
+ /* a에서 b까지 자라나는 관(호스) */
+ function grow(a,b,r,m){
+  const dir=b.clone().sub(a),len=dir.length();dir.normalize();
+  const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,1,12),material(m));o.quaternion.setFromUnitVectors(new V(0,1,0),dir);FX.add(o);
+  const tip=new THREE.Mesh(new THREE.CylinderGeometry(r*1.5,r*1.1,r*4,12),material(sv));tip.quaternion.copy(o.quaternion);FX.add(tip);
+  return k=>{k=Math.max(.001,k);o.scale.y=len*k;o.position.copy(a).addScaledVector(dir,len*k/2);tip.position.copy(a).addScaledVector(dir,len*k)}
+ }
+ function siren(go){
+  try{
+   if(go){
+    const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    const a=new C(),o=a.createOscillator(),g=a.createGain();o.type='triangle';g.gain.value=.045;o.connect(g);g.connect(a.destination);
+    for(let i=0;i<12;i++)o.frequency.setValueAtTime(i%2?660:880,a.currentTime+i*.5);
+    o.start();au={a,o}
+   }else if(au){au.o.stop();au.a.close();au=null}
+  }catch(e){au=null}
+ }
+ /* 장비함 안의 장비: 그 칸을 열고 비스듬히 바라본다 */
+ function openBay(id,zoom=1.25){
+  const b=bayOf(id);b.open=true;
+  pose((b.sd>0?0:PI)+b.sd*.62,.2,cam.aspect<1?zoom*1.15:zoom,new V(b.x-.9,1.3,b.sd*1.7));return b
+ }
+ const outOf=b=>new V(0,0,b.sd);
+ const OPS={
+  hose:{say:['호스를 길게 펴고 물을 뿌려요','호스를 여러 개 이어서 불이 난 곳까지 물을 보내요.'],start(){
+   const b=openBay('hose'),a=wp(b.items,-.37,.2,.55);a.y=.07;
+   const e=a.clone().add(new V(-1.5,0,b.sd*2.3)),ln=grow(a,e,.055,hose),d=new V(-.45,.5,b.sd*.75).normalize(),o=e.clone().setY(.2);
+   return (t,dt)=>{const k=ease(t/1.3);ln(k);if(k>=1)emit(o,d,6.5,.05,rate(520,dt))}}},
+  nozzle:{say:['관창으로 물줄기를 바꿔요','곧게 멀리 쏘다가, 넓게 퍼지는 물로 바꿀 수 있어요.'],start(){
+   const b=openBay('nozzle'),g=keep(itemOf('nozzle')),o=wp(b.items,0,1.2,.95),d=new V(-.5,.32,b.sd*.8).normalize();
+   return (t,dt)=>{g.position.z=.5*ease(t/.6);const wide=Math.floor(t/1.5)%2===1;
+    if(t>.6)emit(o,d,wide?4.5:7,wide?.3:.03,rate(wide?620:480,dt),wide?.8:1.1);
+    tell(wide?'넓게 퍼지는 물: 뜨거운 열을 막아요':'곧은 물줄기: 멀리까지 닿아요','관창 끝을 돌려서 물 모양을 바꿔요.')}}},
+  axe:{say:['도끼로 문을 열어요','잠긴 문이나 창을 열고 들어가 사람을 구해요.'],start(){
+   openBay('axe',1.5);const g=keep(itemOf('axe'));
+   return t=>{const k=ease(t/.6);spinZ(g,-.54,.08,k*(-.15+.55*Math.abs(Math.sin(Math.max(0,t-.6)*3.4))));g.position.z=.6*k}}},
+  reel:{say:['호스 릴이 빙글빙글 풀려요','잡아당기면 바로 풀려서 빨리 물을 뿌릴 수 있어요.'],start(){
+   const b=openBay('reel'),g=keep(itemOf('reel')),a=wp(b.items,0,.2,.5);
+   const e=a.clone().add(new V(-1.2,-.1,b.sd*2.1)),ln=grow(a,e,.035,rubber),d=new V(-.5,.45,b.sd*.75).normalize();
+   return (t,dt)=>{const k=ease(t/1.6);spinZ(g,0,.813,-t*5*(k<1?1:.25));ln(k);if(k>=1)emit(e,d,5.5,.05,rate(420,dt))}}},
+  scba:{say:['공기통에서 깨끗한 공기가 나와요','연기 속에서도 마스크로 숨을 쉴 수 있어요.'],start(){
+   const b=openBay('scba',1.5),g=keep(itemOf('scba')),up=new V(0,1,0);
+   return (t,dt)=>{g.position.z=.45*ease(t/.6);g.position.y=.03*Math.sin(t*9);
+    if(t>.6)for(const x of [-.444,0,.444])emit(wp(g,x,1.56,.21),up,1.3,.45,rate(34,dt),.75,-.6)}}},
+  suit:{say:['방화복과 헬멧을 입어요','뜨거운 열과 떨어지는 물건으로부터 몸과 머리를 지켜 줘요.'],start(){
+   openBay('suit',1.5);const g=keep(itemOf('suit'));
+   return t=>{g.position.z=.5*ease(t/.6);g.position.y=.22*Math.abs(Math.sin(Math.max(0,t-.6)*3.2))}}},
+  gen:{say:['발전기를 켜서 조명을 밝혀요','밤이나 어두운 곳을 환하게 비춰요.'],start(){
+   const b=openBay('gen',1.35),g=keep(itemOf('gen')),o=wp(b.items,.25,.42,.4);
+   const cone=new THREE.Mesh(new THREE.ConeGeometry(1.5,3.4,28,1,true),new THREE.MeshBasicMaterial({color:0xfff1a8,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));
+   const d=new V(-.35,-.28,b.sd*.9).normalize();cone.quaternion.setFromUnitVectors(new V(0,-1,0),d);cone.position.copy(o).addScaledVector(d,1.7);FX.add(cone);
+   const lamp=new THREE.PointLight(0xfff0b0,0,9);lamp.position.copy(o).addScaledVector(d,.6);FX.add(lamp);
+   const pool=new THREE.Mesh(new THREE.CircleGeometry(1.5,32),new THREE.MeshBasicMaterial({color:0xfff3b5,transparent:true,opacity:0,depthWrite:false}));pool.rotation.x=-PI/2;pool.position.set(o.x+d.x*3,.02,o.z+d.z*3);FX.add(pool);
+   return t=>{const k=ease((t-.7)/.5);g.position.x=.006*Math.sin(t*70);hemi.intensity=.71-.4*k;main.style.background=k>.5?'radial-gradient(ellipse at 50% 38%,#8d9aa6,#5e6c79 78%,#4a5865)':'';
+    cone.material.opacity=.26*k;pool.material.opacity=.5*k;lamp.intensity=1.6*k}}},
+  rescue:{say:['구조 장비가 벌어졌다 오므려져요','찌그러진 문을 벌리거나 쇠를 잘라 갇힌 사람을 구해요.'],start(){
+   openBay('rescue',1.5);const g=keep(itemOf('rescue')),arms=g.children.slice(1,3).map(keep),pv=new V(.19,1.23,.16),zq=new THREE.Quaternion(),az=new V(0,0,1);
+   const base=arms.map(o=>[o.position.clone().sub(pv),o.quaternion.clone()]);
+   return t=>{g.position.z=.5*ease(t/.6);const a=.38*Math.sin(Math.max(0,t-.6)*2.6);
+    arms.forEach((o,i)=>{zq.setFromAxisAngle(az,(i?-1:1)*a);o.position.copy(base[i][0]).applyQuaternion(zq).add(pv);o.quaternion.copy(zq).multiply(base[i][1])})}}},
+  suction:{say:['흡수관으로 물을 빨아들여요','소화전이나 저수지의 물을 소방차로 끌어와요.'],start(){
+   const b=openBay('suction'),g=keep(itemOf('suction'));
+   return (t,dt)=>{g.position.z=.55*ease(t/.6);if(t<.6)return;
+    for(const y of [.23,.57]){const o=wp(g,.72,y+.2,.36),e=wp(g,-.72,y+.2,.36),d=e.sub(o).normalize();emit(o.setZ(o.z),d,2.6,.05,rate(140,dt),.5,0)}}}},
+  key:{say:['도구로 소화전을 열어요','소방차의 물이 모자라면 소화전에서 물을 받아요.'],start(){
+   const b=openBay('key',1.4),g=keep(itemOf('key')),o=wp(b.items,-.5,.06,1.5),up=new V(0,1,0);o.y=.05;
+   return (t,dt)=>{const k=ease(t/.6);g.position.z=.55*k;spinZ(g,0,1.2,k*.8*Math.sin(Math.max(0,t-.6)*4));g.position.z=.55*k;if(t>1.3)emit(o,up,4.2,.2,rate(380,dt),.9)}}},
+  pump:{say:['펌프가 물을 세게 밀어 내요','계기판 바늘이 올라가면 물이 세게 나와요.'],start(){
+   pose(-PI/2+.55,.22,1.45,new V(-5.2,1.6,0));
+   const g=itemOf('pump'),nd=g.children.filter(o=>o.geometry&&o.geometry.parameters&&o.geometry.parameters.radiusTop===.009).map(keep),xq=new THREE.Quaternion(),ax=new V(1,0,0);
+   const base=nd.map((o,i)=>{const c=new V(-4.239,2.45,[-.587,-.212,.212,.587][i]);return [c,o.position.clone().sub(c),o.quaternion.clone()]}),d=new V(-1,.22,0).normalize();
+   return (t,dt)=>{const a=1.5*ease(t/1.4)+.06*Math.sin(t*14);
+    nd.forEach((o,i)=>{xq.setFromAxisAngle(ax,(i%2?1:-1)*a);o.position.copy(base[i][1]).applyQuaternion(xq).add(base[i][0]);o.quaternion.copy(xq).multiply(base[i][2])});
+    if(t>1)for(const z of [-.585,0,.585])emit(new V(-4.42,1.536,z),d,5.5,.05,rate(230,dt),1)}}},
+  ladder:{say:['사다리를 세워요','높은 곳에 올라가거나 창문으로 사람을 구할 때 써요.'],start(){
+   pose(.62,.26,1.05,new V(-1.2,3.3,0));const g=keep(itemOf('ladder'));
+   return t=>{const k=ease(t/2.2);spinZ(g,-3.81,3.21,.95*k);g.position.x+=1.1*ease((t-1)/2)}}},
+  cannon:{say:['방수포가 물을 멀리 쏘아요','차 위에서 많은 물을 한꺼번에 멀리 보내요.'],start(){
+   pose(.95,.3,.95,new V(3.2,3.1,0));const g=keep(itemOf('cannon')),c=new V(.131,0,-.481),lo=new V(.93,.37,0).normalize(),d=new V();
+   return (t,dt)=>{const a=.45*Math.sin(t*1.3);g.rotation.y=a;g.position.x=c.x-(c.x*Math.cos(a)+c.z*Math.sin(a));g.position.z=c.z-(-c.x*Math.sin(a)+c.z*Math.cos(a));
+    if(t>.5){g.updateWorldMatrix(true,false);d.copy(lo).transformDirection(g.matrixWorld);emit(wp(g,1.36,3.91,-.481),d,9.5,.035,rate(700,dt),1.5)}}}},
+  tank:{say:['물탱크에 물을 가득 채워요','불을 끄고 돌아오면 다음 출동을 위해 다시 채워 둬요.'],start(){
+   pose(.5,.5,1.25,new V(-1.1,3.6,0));const t0=itemOf('tank'),lid=keep(t0.children[4]),dn=new V(0,-1,0),o=new V(-1.08,4.7,0);
+   const gauge=new THREE.Mesh(new THREE.BoxGeometry(.5,1,.06),new THREE.MeshBasicMaterial({color:0x3aa7ff,transparent:true,opacity:.85}));FX.add(gauge);
+   const frame=new THREE.Mesh(new THREE.BoxGeometry(.6,1.9,.04),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9}));frame.position.set(-1.08,4.2,-1.4);FX.add(frame);
+   mark(FX,'물',.42,.42,-1.08,5.38,-1.4,0,'#1c6fb8');
+   return (t,dt)=>{lid.position.x=-1.082+.75*ease(t/.6);if(t>.6)emit(o,dn,3.2,.05,rate(420,dt),.6);
+    const k=ease((t-.6)/4.5);gauge.scale.y=Math.max(.02,1.8*k);gauge.position.set(-1.08,3.3+.9*k,-1.37)}}},
+  siren:{say:['경광등이 번쩍이고 사이렌이 울려요','소리가 들리면 소방차가 지나가도록 길을 비켜 줘요.'],start(){
+   pose(.95,.3,1.7,new V(3.3,2.6,0));siren(true);
+   const gl2=[-1,1].map(s=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.42,18,12),new THREE.MeshBasicMaterial({color:0xff2a1a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));m.position.set(3.524,3.17,s*.63);FX.add(m);return m});
+   const lamp=new THREE.PointLight(0xff3020,0,8);lamp.position.set(3.5,3.6,0);FX.add(lamp);
+   return t=>{const f=Math.floor(t*6)%2;gl2[0].material.opacity=f?.75:.08;gl2[1].material.opacity=f?.08:.75;lamp.intensity=1.2+.6*Math.sin(t*38);lamp.position.z=f?-.6:.6}}}
+ };
+ function stopOp(){
+  if(!OP)return;OP=null;siren(false);
+  saved.forEach(([o,p,q,s,v])=>{o.position.copy(p);o.quaternion.copy(q);o.scale.copy(s);o.visible=v});saved=[];
+  while(FX.children.length){const o=FX.children.pop();if(o.geometry)o.geometry.dispose();if(o.material&&[hose,rubber,sv].indexOf(o.material)<0){if(o.material.map&&o.material.map!==dotTex)o.material.map.dispose();o.material.dispose()}}
+  wlife.fill(0);for(let i=0;i<WN;i++)wpos[i*3+1]=-99;wgeo.attributes.position.needsUpdate=true;
+  hemi.intensity=.71;main.style.background='radial-gradient(ellipse at 50% 38%,#fafdfd,#dbe7ed 78%,#c8d9e3)';dirty=true
+ }
+ function runOp(id){
+  stopOp();G.updateMatrixWorld(true);acc=0;
+  const o=OPS[id];OP={id,t:0,dur:o.dur||6.5,tick:o.start()};tell(o.say[0],o.say[1]);dirty=true
+ }
+ function opTick(dt){
+  OP.t+=dt;OP.tick(OP.t,dt);stepWater(dt);
+  if(OP.t>OP.dur){stopOp();tell('다른 장비도 눌러 작동해 보세요.','은색 셔터를 열거나 장비 목록에서 고를 수 있어요.')}
+ }
+ T.runOp=runOp;T.stopOp=stopOp;T.ops=Object.keys(OPS);Object.defineProperty(T,'op',{get:()=>OP&&OP.id});
+
  const ray=new THREE.Raycaster(),pts=new Map();let pinch=0,tap=null;
  function pick(e){
   const q=cv.getBoundingClientRect();
   ray.setFromCamera({x:2*(e.clientX-q.left)/q.width-1,y:1-2*(e.clientY-q.top)/q.height},cam);
   const hit=ray.intersectObject(G,true).find(h=>{for(let a=h.object;a;a=a.parent)if(!a.visible)return false;return true});
   if(!hit)return;
+  if(OP){stopOp();normal()}
   for(let o=hit.object;o;o=o.parent){
    if(o.userData.bay){setBay(o.userData.bay);return}
    if(o.userData.item){describe(o.userData.item);return}
@@ -651,12 +803,14 @@ function truck(){
   let w=main.clientWidth,h=main.clientHeight;
   cam.aspect=w/Math.max(h,1);cam.updateProjectionMatrix();gl.setSize(w,h,false);dirty=true
  }
- const observer=new ResizeObserver(resize);observer.observe(main);
+ const observer=new ResizeObserver(resize);observer.observe(main);offs.push(()=>observer.disconnect());
  resize();normal();count.textContent='0 / 15 발견';
  let last=0;
  function frame(now){
+  if(!cv.isConnected){stopOp();gl.dispose();return}
   requestAnimationFrame(frame);
-  const m=1-Math.exp(-Math.min(60,now-last)*.013);last=now;
+  const ds=Math.min(.06,(now-last)/1000||0),m=1-Math.exp(-Math.min(60,now-last)*.013);last=now;
+  if(OP){opTick(ds);dirty=true}
   if(!dirty||document.hidden)return;dirty=false;
   all.textContent=T.bays.some(b=>!b.open)?'모두 열기':'모두 닫기';
   for(let b of T.bays){
@@ -675,9 +829,247 @@ function truck(){
  }
  requestAnimationFrame(frame)
 }
-LN.ext=()=>launch('ext');LN.truck=()=>launch('truck');
+/* ---------- 닫기: 새로 불러오지 않고 학습 화면을 치운다(뒤로 가기에서도 쓴다) ---------- */
+LN.close=()=>{
+ if(LN.world)quit3d();
+ offs.forEach(f=>{try{f()}catch(e){}});offs=[];
+ if(root){root.remove();root=null}
+ LN.mode=null;LN.key=null;
+ const st=$('start');if(st){st.inert=false;st.hidden=false}
+ if(!demo&&/[?&]mode=/.test(location.search)){const u=new URL(location.href);['mode','room','fire','sel'].forEach(k=>u.searchParams.delete(k));history.replaceState(history.state,'',u.href)}
+};
+
+/* ====================================================================
+   1인칭 소화기 체험: 복도에 불이 나면 소화기를 찾아 들고, 안전핀을 뽑고, 호스를 불 쪽으로 향하고,
+   손잡이를 쥔 채 빗자루로 쓸듯이 뿌린다. 단추 대신 화면 속 소화기의 그 부분을 직접 만진다.
+   ==================================================================== */
+const E={};
+const STEP3=['소화기 찾기','안전핀 뽑기','호스 잡고 겨누기','손잡이 쥐기','쓸듯이 뿌리기'];
+const SAFE_MSG='실제로 불이 나면 어린이는 소화기를 찾으러 가지 않아요. "불이야!" 하고 알린 뒤 먼저 대피하고, 안전한 곳에서 119에 신고해요.';
+function css3d(){
+ if($('ln3css'))return;const s=document.createElement('style');s.id='ln3css';s.textContent=`
+#lnHud{position:fixed;left:8px;right:8px;margin:0 auto;width:fit-content;max-width:min(620px,calc(100vw - 16px));top:calc(var(--st,12px) + var(--hit,44px) + 8px);z-index:6;background:rgba(13,22,44,.82);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:8px 12px;font:600 14px/1.4 var(--ui,'Noto Sans KR',sans-serif);display:grid;gap:6px;box-shadow:0 6px 18px rgba(5,10,25,.25);word-break:keep-all}
+#lnHud ol{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0;font-size:12px;font-weight:700}
+#lnHud li{border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:2px 9px;color:#b9c2d6}#lnHud li.on{background:#f3c22f;color:#1f2a37;border-color:transparent}#lnHud li.ok{background:#12b76a;color:#fff;border-color:transparent}
+#lnHud p{margin:0}#lnHud .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}#lnHud .bar i{display:block;height:100%;background:#12b76a;width:100%}
+#lnHud .row{display:flex;gap:8px;align-items:center;justify-content:space-between}#lnHud small{color:#c8d4ea;font-weight:500}
+#lnHud button{font:800 13px var(--ui,sans-serif);min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;cursor:pointer;touch-action:manipulation}
+#lnHud[hidden],#lnHud [hidden],#lnCard[hidden],#lnAim[hidden],.lnZone[hidden]{display:none!important}
+#lnCard{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(10,14,28,.5);padding:14px}
+#lnCard>div{width:min(520px,100%);max-height:100%;overflow:auto;background:#fffdf7;color:#1e2a44;border-radius:18px;padding:18px;font-family:var(--ui,'Noto Sans KR',sans-serif);box-shadow:0 14px 40px rgba(0,0,0,.35);word-break:keep-all}
+#lnCard h2{margin:0 0 8px;font-size:21px}#lnCard p{margin:6px 0;line-height:1.55;font-size:15px}#lnCard ol{margin:6px 0;padding-left:22px;line-height:1.7;font-weight:700}
+#lnCard .nav{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+#lnCard button{font:800 15px var(--ui,sans-serif);min-height:44px;padding:6px 16px;border-radius:999px;border:2px solid #1e2a44;background:#fff;color:#1e2a44;cursor:pointer;touch-action:manipulation}#lnCard button.primary{background:#f3c22f;border-color:transparent}
+#lnAim{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:3px solid #fff;border-radius:50%;z-index:5;pointer-events:none;box-shadow:0 0 0 2px rgba(0,0,0,.35)}#lnAim.ok{border-color:#12b76a;background:rgba(18,183,106,.25)}
+.lnZone{position:fixed;left:0;top:0;z-index:6;border:4px dashed #12b76a;border-radius:999px;background:rgba(255,255,255,.14);box-shadow:0 0 0 3px rgba(255,255,255,.55);touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;animation:lnPulse 1.1s ease-in-out infinite alternate}
+.lnZone.dim{border-color:rgba(255,255,255,.55);box-shadow:none;background:transparent;animation:none}
+.lnZone.hold{border-style:solid;border-color:#f04438;background:rgba(240,68,56,.18);animation:none}
+.lnZone[data-z=pin]::before{content:'←';position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:6px;font:900 34px/1 sans-serif;color:#12b76a;text-shadow:0 0 4px #fff,0 0 4px #fff}
+.lnZone:focus-visible{outline:3px solid #ffad00;outline-offset:2px}
+@keyframes lnPulse{to{box-shadow:0 0 0 9px rgba(255,255,255,.15)}}
+@media(prefers-reduced-motion:reduce){.lnZone{animation:none}}
+body.lnOn :is(#actBox,#btnFind,#btnHome,#btnFloor,#floorBox,#mini,#near,#btnView2){display:none!important}
+@media (max-height:480px) and (orientation:landscape){#lnHud{top:var(--st,8px);left:132px;right:104px;padding:6px 10px;gap:4px;font-size:13px}#lnHud small{display:none}}
+`;document.head.append(s);
+}
+const P3=(c,s)=>new THREE.MeshPhongMaterial({color:c,shininess:s||30,specular:0x333333});
+function cv2d(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return new THREE.CanvasTexture(c)}
+/* 분말 소화기 모형. 옆에서 본 모습이 되도록 손잡이는 오른쪽, 안전핀 고리는 왼쪽, 호스는 오른쪽에 둔다 */
+function mkExt(){
+ const g=new THREE.Group(),red=P3(0xd92518,70),dk=P3(0x1c232b,18),sv=P3(0xc7ced6,90),gold=P3(0xffc12c,70);
+ const add=(geo,m,x,y,z,p)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);(p||g).add(o);return o};
+ add(new THREE.CylinderGeometry(.075,.075,.36,32),red,0,.2,0);
+ add(new THREE.SphereGeometry(.075,28,14,0,Math.PI*2,0,Math.PI/2),red,0,.38,0);
+ add(new THREE.CylinderGeometry(.079,.079,.032,32),dk,0,.016,0);
+ const lab=cv2d(256,320,(k,w,h)=>{k.fillStyle='#fffaf0';k.fillRect(0,0,w,h);k.fillStyle='#cb251c';k.fillRect(14,14,w-28,74);k.fillStyle='#fff';k.font='900 52px "Noto Sans KR",sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText('소화기',w/2,53);
+  k.fillStyle='#26394e';k.font='800 30px "Noto Sans KR",sans-serif';k.fillText('분말 소화기',w/2,124);['#325e9a','#d73b2d','#dd951c'].forEach((c,i)=>{k.fillStyle=c;k.beginPath();k.arc(60+i*68,186,28,0,7);k.fill();k.fillStyle='#fff';k.font='900 34px sans-serif';k.fillText('ABC'[i],60+i*68,188)});
+  k.fillStyle='#94a3b1';[236,254,272].forEach(y=>k.fillRect(30,y,w-60-(y-236),6));k.fillStyle='#394f61';k.font='700 22px "Noto Sans KR",sans-serif';k.fillText('안전 체험용',w/2,300)});
+ const lb=new THREE.Mesh(new THREE.CylinderGeometry(.0757,.0757,.19,24,1,true,-.62,1.24),new THREE.MeshBasicMaterial({map:lab}));lb.position.set(0,.2,0);g.add(lb);
+ add(new THREE.CylinderGeometry(.03,.034,.075,20),sv,0,.455,0);
+ const ga=add(new THREE.CylinderGeometry(.03,.03,.014,24),P3(0xfffcf8,40),-.012,.455,.036);ga.rotation.x=Math.PI/2;
+ const gr=add(new THREE.TorusGeometry(.03,.005,8,24),sv,-.012,.455,.043);
+ add(new THREE.BoxGeometry(.006,.02,.004),P3(0x1ca572),-.012,.468,.044);
+ /* 아래 손잡이(고정)와 위 손잡이(누르는 레버) */
+ const h1=add(new THREE.BoxGeometry(.2,.016,.034),dk,.1,.497,0);h1.rotation.z=-.05;
+ const lever=new THREE.Group();lever.position.set(-.01,.52,0);g.add(lever);add(new THREE.BoxGeometry(.24,.016,.036),dk,.12,0,0,lever);add(new THREE.BoxGeometry(.05,.03,.04),dk,.0,-.008,0,lever);lever.rotation.z=.2;
+ /* 안전핀: 밸브를 가로지르는 핀과 왼쪽의 고리 */
+ const pin=new THREE.Group();pin.position.set(-.03,.512,.012);g.add(pin);
+ const rod=add(new THREE.CylinderGeometry(.005,.005,.09,10),gold,.0,0,0,pin);rod.rotation.z=Math.PI/2;
+ add(new THREE.TorusGeometry(.034,.007,10,28),gold,-.078,0,0,pin);
+ /* 호스: 몸통 옆에 걸린 모습과 손에 든 모습 */
+ const tube=pts=>new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),28,.012,10,false),dk);
+ const clip=new THREE.Group(),hand=new THREE.Group();g.add(clip,hand);
+ clip.add(tube([[.02,.47,.02],[.1,.455,.03],[.128,.38,.03],[.118,.2,.03],[.115,.14,.03]]));
+ const hc=new THREE.Mesh(new THREE.CylinderGeometry(.014,.03,.1,16),dk);hc.position.set(.115,.09,.03);clip.add(hc);
+ const cl=new THREE.Mesh(new THREE.BoxGeometry(.03,.02,.05),sv);cl.position.set(.09,.2,.03);clip.add(cl);
+ hand.add(tube([[.02,.47,.02],[.12,.44,.0],[.14,.28,-.05],[.02,.2,-.12],[-.12,.27,-.2],[-.17,.31,-.27]]));
+ const hh=new THREE.Mesh(new THREE.CylinderGeometry(.034,.015,.13,18),dk);hh.rotation.x=-Math.PI/2+.12;hh.position.set(-.18,.318,-.33);hand.add(hh);hand.visible=false;
+ g.userData={pin,lever,clip,hand,tip:new THREE.Vector3(-.19,.327,-.4)};return g;
+}
+function hud3d(){
+ const h=$('lnHud');let ol='';STEP3.forEach((t,i)=>{ol+='<li class="'+(i<E.step?'ok':i===E.step?'on':'')+'">'+(i?i+' ':'')+t+'</li>'});
+ h.innerHTML='<ol>'+ol+'</ol><p id="lnMsg" aria-live="polite"></p><div class="bar" id="lnBar"'+(E.step>=3?'':' hidden')+'><i></i></div><div class="row"><small>'+(E.step>=3?'남은 분말':'화면 속 소화기를 직접 만져요')+'</small><button type="button" id="lnQuit">그만하기</button></div>';
+ h.hidden=false;$('lnQuit').onclick=leave3d;E.msg='';
+}
+function say3(t){if(E.msg===t)return;E.msg=t;const m=$('lnMsg');if(m)m.textContent=t}
+function card3(html){const c=$('lnCard');c.firstChild.innerHTML=html;c.hidden=!html;if(html){const b=c.querySelector('button.primary')||c.querySelector('button');if(b)b.focus({preventScroll:true})}}
+const leave3d=()=>{if(window.NAV&&NAV.depth)NAV.back();else{LN.close();if(typeof startStep==='function')startStep(0)}};
+function quit3d(){
+ if(!LN.world)return;LN.world=null;E.on=false;
+ if(E.G){scene.remove(E.G);E.G.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
+ if(E.held)camera.remove(E.held);
+ ['lnHud','lnCard','lnAim','lnZones'].forEach(id=>{const e=$(id);if(e)e.remove()});
+ document.body.classList.remove('lnOn');if(typeof hero!=='undefined')hero.visible=true;
+ if(S&&S.goHome)S.goHome();
+}
+function reset3d(){
+ const FY=2*FH;
+ Object.assign(E,{step:0,pin:false,pull:0,hose:false,hold:false,charge:1,t:0,done:false,grow:0,pose:0,pinT:0,warn:-9,key:false});
+ E.fires.forEach(f=>{f.hp=1});E.parts.forEach(q=>{q.life=0;q.s.visible=false});
+ E.prop.visible=true;E.mark.visible=true;E.held.visible=false;
+ const u=E.held.userData;u.pin.visible=true;u.pin.position.set(-.03,.512,.012);u.pin.rotation.set(0,0,0);u.clip.visible=true;u.hand.visible=false;u.lever.rotation.z=.2;
+ teleport(56.5,67.6,2,-Math.PI/2);P.pitch=0;hud3d();$('lnAim').hidden=true;
+}
+function ext3d(){
+ if(LN.mode||LN.world)return;
+ if(demo||!S||typeof teleport!=='function'){launch('ext');return}
+ if(!S.ready){setTimeout(ext3d,250);return}
+ LN.world='ext';css3d();if(window.INTRO&&INTRO.stop)INTRO.stop();
+ S.enterWorld();document.body.classList.add('lnOn');setView(0);hero.visible=false;if(camera.parent!==scene)scene.add(camera);
+ document.body.insertAdjacentHTML('beforeend','<div id="lnHud" hidden></div><div id="lnAim" hidden></div><div id="lnZones"><div class="lnZone" data-z="prop" role="button" tabindex="0" aria-label="소화기 들기" hidden></div><div class="lnZone" data-z="pin" role="button" tabindex="0" aria-label="안전핀 고리를 왼쪽으로 당기기" hidden></div><div class="lnZone" data-z="hose" role="button" tabindex="0" aria-label="호스 끝 잡기" hidden></div><div class="lnZone" data-z="lever" role="button" tabindex="0" aria-label="손잡이 누르고 있기" hidden></div></div><div id="lnCard" hidden><div></div></div>');
+ const FY=2*FH,FX0=71,EXT=[61.4,66.95],G=new THREE.Group();scene.add(G);E.G=G;E.on=true;
+ const M=c=>new THREE.MeshLambertMaterial({color:c});
+ /* 복도 벽 앞의 소화기와 표지 */
+ const prop=mkExt();prop.position.set(EXT[0],FY,WZ(EXT[1]));prop.rotation.y=-Math.PI/2;G.add(prop);E.prop=prop;
+ const stand=new THREE.Mesh(new THREE.BoxGeometry(.26,.04,.26),M(0x2b2f38));stand.position.set(EXT[0],FY+.02,WZ(EXT[1]));G.add(stand);
+ const sm=new THREE.MeshBasicMaterial({map:cv2d(256,128,(k,w,h)=>{k.fillStyle='#d92d20';k.fillRect(0,0,w,h);k.fillStyle='#fff';k.font='900 76px "Noto Sans KR",sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText('소화기',w/2,h/2+4)})});
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.25,10),M(0xd92d20));pole.position.set(EXT[0]+.2,FY+.62,WZ(EXT[1]-.14));G.add(pole);
+ [1,-1].forEach(s=>{const sign=new THREE.Mesh(new THREE.PlaneGeometry(.46,.24),sm);sign.position.set(EXT[0]+.2+s*.012,FY+1.36,WZ(EXT[1]-.14));sign.rotation.y=-s*Math.PI/2;G.add(sign)});
+ const mark=new THREE.Mesh(new THREE.ConeGeometry(.1,.22,4),new THREE.MeshBasicMaterial({color:0xfdb022}));mark.rotation.x=Math.PI;mark.position.set(EXT[0],FY+1.75,WZ(EXT[1]));G.add(mark);E.mark=mark;
+ /* 불: 복도 끝 휴지통 세 곳. 연기가 함께 올라온다 */
+ const ft=S.mkTex('flame'),st=S.mkTex('smoke'),bin=M(0x475467);E.fires=[];E.smoke=[];
+ [66.9,67.6,68.3].forEach((z,i)=>{
+  const sp=[];for(let k=0;k<3;k++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:ft,transparent:true,depthWrite:false}));s.position.set(FX0+k*.16,FY+.55,WZ(z+(k-1)*.16));G.add(s);sp.push(s)}
+  const b=new THREE.Mesh(new THREE.CylinderGeometry(.2,.17,.32,18),bin);b.position.set(FX0+.1,FY+.16,WZ(z));G.add(b);
+  E.fires.push({z,hp:1,sp,ph:i*2.1});
+  for(let k=0;k<3;k++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:st,transparent:true,depthWrite:false,opacity:0,color:0x55575c}));G.add(s);E.smoke.push({s,z,ph:Math.random()})}
+ });
+ const L=new THREE.PointLight(0xff7a2a,1.2,12);L.position.set(FX0-.5,FY+1.2,WZ(67.6));G.add(L);E.light=L;
+ /* 손에 든 소화기(카메라에 붙인다) */
+ const held=mkExt();held.visible=false;camera.add(held);E.held=held;
+ /* 분말 */
+ const pt=cv2d(64,64,k=>{const r=k.createRadialGradient(32,32,2,32,32,31);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.5,'rgba(255,255,255,.7)');r.addColorStop(1,'rgba(255,255,255,0)');k.fillStyle=r;k.fillRect(0,0,64,64)});
+ E.parts=[];for(let i=0;i<56;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:pt,transparent:true,depthWrite:false,opacity:0}));s.visible=false;G.add(s);E.parts.push({s,life:0,p:[0,0,0],v:[0,0,0]})}
+ reset3d();
+ /* 화면 속 물체의 자리 계산 */
+ const PC=new THREE.PerspectiveCamera(),v3=new THREE.Vector3(),v4=new THREE.Vector3();
+ const basis=()=>{const cp=Math.cos(P.pitch),sp=Math.sin(P.pitch),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);return {fw:[-sy*cp,sp,-cy*cp],rt:[cy,0,-sy],up:[sy*sp,cp,cy*sp],eye:[P.x,P.y+EYE,P.z]}};
+ function w2s(x,y,z){const b=basis();PC.fov=camera.fov;PC.aspect=camera.aspect;PC.near=.1;PC.far=700;PC.updateProjectionMatrix();PC.position.set(b.eye[0],b.eye[1],WZ(b.eye[2]));PC.lookAt(b.eye[0]+b.fw[0]*6,b.eye[1]+b.fw[1]*6,WZ(b.eye[2]+b.fw[2]*6));PC.updateMatrixWorld();v3.set(x,y,WZ(z)).project(PC);return v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1?[(v3.x+1)/2*innerWidth,(1-v3.y)/2*innerHeight]:null}
+ function h2s(x,y,z){held.updateMatrix();v4.set(x,y,z).applyMatrix4(held.matrix).applyMatrix4(camera.projectionMatrix);return [(v4.x+1)/2*innerWidth,(1-v4.y)/2*innerHeight]}
+ const Z={};document.querySelectorAll('#lnZones .lnZone').forEach(e=>Z[e.dataset.z]=e);
+ function zone(e,c,w,h){if(!c){e.hidden=true;return}e.hidden=false;e.style.width=w+'px';e.style.height=h+'px';e.style.transform='translate('+(c[0]-w/2).toFixed(1)+'px,'+(c[1]-h/2).toFixed(1)+'px)'}
+ /* 단계 진행 */
+ const go=n=>{E.step=n;hud3d()};
+ function pick(){if(E.step!==0||E.done)return;if(Math.hypot(P.x-EXT[0],P.z-EXT[1])>2.6){toast('소화기 가까이 가요');return}E.prop.visible=false;E.mark.visible=false;held.visible=true;E.pose=1;go(1)}
+ function pinOut(){if(E.step!==1)return;E.pin=true;E.pinT=0;E.pull=0;go(2);toast('안전핀을 뽑았어요')}
+ function takeHose(){if(E.step!==2||E.hose)return;E.hose=true;const u=held.userData;u.clip.visible=false;u.hand.visible=true;$('lnAim').hidden=false;toast('호스 끝을 잡았어요. 불의 아래쪽을 향해요')}
+ function press(v){
+  if(v){if(E.done)return false;if(!E.pin){if(E.t-E.warn>1.5){E.warn=E.t;toast('안전핀을 먼저 뽑아야 손잡이가 눌려요')}return false}
+   if(!E.hose){if(E.t-E.warn>1.5){E.warn=E.t;toast('호스 끝을 먼저 잡아요')}return false}
+   E.hold=true;if(E.step===3)go(4);return true}
+  E.hold=false;return true}
+ /* 만지기 */
+ Z.prop.onclick=pick;
+ let pinP=null;
+ Z.pin.onpointerdown=e=>{if(E.step!==1)return;e.preventDefault();Z.pin.setPointerCapture(e.pointerId);pinP={id:e.pointerId,x:e.clientX}};
+ Z.pin.onpointermove=e=>{if(!pinP||pinP.id!==e.pointerId)return;E.pull=clamp(pinP.x-e.clientX,0,120);if(E.pull>=72){pinP=null;pinOut()}};
+ Z.pin.onpointerup=Z.pin.onpointercancel=Z.pin.onlostpointercapture=()=>{pinP=null;if(E.step===1)E.pull=0};
+ let hoseP=null;
+ Z.hose.onpointerdown=e=>{if(E.step!==2||E.hose)return;e.preventDefault();hoseP=[e.clientX,e.clientY];Z.hose.setPointerCapture(e.pointerId)};
+ Z.hose.onpointermove=e=>{if(hoseP&&Math.hypot(e.clientX-hoseP[0],e.clientY-hoseP[1])>18){hoseP=null;takeHose()}};
+ Z.hose.onpointerup=()=>{if(hoseP){hoseP=null;takeHose()}};
+ let levP=null;const out=e=>e.clientX<0||e.clientY<0||e.clientX>innerWidth||e.clientY>innerHeight;
+ const levUp=e=>{if(levP&&(!e||e.pointerId===levP.id)){levP=null;press(false)}};
+ Z.lever.onpointerdown=e=>{e.preventDefault();if(!press(true))return;Z.lever.setPointerCapture(e.pointerId);levP={id:e.pointerId,x:e.clientX}};
+ Z.lever.onpointermove=e=>{if(!levP||levP.id!==e.pointerId)return;if(out(e)){levUp(e);try{Z.lever.releasePointerCapture(e.pointerId)}catch(_){}return}P.yaw-=(e.clientX-levP.x)*.0042;levP.x=e.clientX};
+ Z.lever.onpointerup=Z.lever.onpointercancel=Z.lever.onlostpointercapture=levUp;
+ const stopAll=()=>{levP=null;pinP=null;E.key=false;press(false);if(E.step===1)E.pull=0};
+ on(window,'blur',stopAll);on(document,'visibilitychange',stopAll);
+ /* 글쇠: Enter나 스페이스로 한 단계씩, 뿌릴 때는 누르고 있기 */
+ on(window,'keydown',e=>{if(!E.on||!$('lnCard').hidden||!['Enter','Space'].includes(e.code))return;if(e.target.tagName==='BUTTON')return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
+  if(E.step===0)pick();else if(E.step===1)pinOut();else if(!E.hose)takeHose();else{E.key=true;press(true)}},true);
+ on(window,'keyup',e=>{if(E.key&&['Enter','Space'].includes(e.code)){E.key=false;press(false)}},true);
+ function done3(ok){
+  /* 손잡이를 누르던 손을 뗄 때 결과 카드의 단추가 잘못 눌리지 않게 잠깐 잠근다 */
+  const down=!!levP||E.key;E.lock=true;const un=()=>setTimeout(()=>{E.lock=false},400);if(down){addEventListener('pointerup',un,{once:true,capture:true});addEventListener('keyup',un,{once:true,capture:true});setTimeout(()=>{E.lock=false},3000)}else un();
+  E.done=true;stopAll();Object.values(Z).forEach(z=>z.hidden=true);$('lnAim').hidden=true;
+  card3((ok?'<h2>불을 껐어요!</h2><ol><li>안전핀을 뽑아요</li><li>나갈 문을 등지고 서서 호스를 불의 아래쪽으로 향해요</li><li>손잡이를 힘껏 움켜쥐어요</li><li>빗자루로 쓸듯이 골고루 뿌려요</li></ol>':'<h2>분말을 다 썼어요</h2><p>소화기는 십여 초만 나와요. 불의 아래쪽을 향해 왼쪽과 오른쪽으로 쓸듯이 뿌려야 해요. 불이 꺼지지 않으면 바로 대피해요.</p>')
+   +'<p><b>기억해요.</b> '+SAFE_MSG+'</p><div class="nav"><button type="button" id="lnOut">그만하기</button><button type="button" class="primary" id="lnAgain">다시 해 보기</button></div>');
+  $('lnOut').onclick=()=>{if(!E.lock)leave3d()};$('lnAgain').onclick=()=>{if(E.lock)return;card3('');reset3d()};
+ }
+ card3('<h2>소화기 사용법</h2><p><b>'+SAFE_MSG+'</b></p><p>여기서는 소화기를 어떻게 쓰는지 미리 알아 두는 연습을 해요. 곧 복도 끝 휴지통에서 작은 불이 나요. 소화기를 찾아 들고, 화면 속 소화기를 직접 만져서 순서대로 써 보세요.</p><ol><li>안전핀 고리를 당겨 뽑아요</li><li>호스 끝을 잡고 불의 아래쪽을 향해요</li><li>손잡이를 꾹 누르고 있어요</li><li>빗자루로 쓸듯이 좌우로 뿌려요</li></ol><div class="nav"><button type="button" id="lnOut">그만하기</button><button type="button" id="lnSvg">가까이서 순서만 연습</button><button type="button" class="primary" id="lnGo">시작하기</button></div>');
+ $('lnGo').onclick=()=>{card3('');toast('앗! 복도 끝 휴지통에서 불이 났어요')};$('lnOut').onclick=leave3d;
+ $('lnSvg').onclick=()=>{quit3d();offs.forEach(f=>{try{f()}catch(e){}});offs=[];launch('ext')};
+ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));let last=0;
+ function tick(now){
+  if(!E.on)return;requestAnimationFrame(tick);
+  const dt=Math.min(.05,(now-last)/1000||0);last=now;if(!$('lnCard').hidden&&!E.done)return;E.t+=dt;
+  const u=held.userData,asp=camera.aspect;
+  /* 불과 연기 */
+  E.grow=Math.min(1,E.grow+dt/2.5);
+  E.fires.forEach(f=>{const a=f.hp>0?Math.min(E.grow,.35+.65*f.hp):0;f.sp.forEach((s,k)=>{const fl=.85+.15*Math.sin(E.t*(9+k*3)+f.ph+k);s.visible=a>0;s.scale.set(.78*a*fl,1.25*a*fl,1);s.position.y=FY+.3+.62*a*fl*.5});
+   if(!E.done&&f.hp>0&&f.hp<1&&!(E.hit===f&&E.spray))f.hp=Math.min(1,f.hp+dt*.05)});
+  E.smoke.forEach(q=>{const f=E.fires.find(x=>x.z===q.z),a=f.hp>0?Math.min(E.grow,f.hp):0;q.ph=(q.ph+dt*.32)%1;q.s.position.set(FX0+.1+Math.sin(q.ph*9+q.z)*.12,FY+.9+q.ph*1.7,WZ(q.z));q.s.scale.setScalar(.5+q.ph*1.1);q.s.material.opacity=.38*a*(1-q.ph)});
+  const alive=E.fires.filter(f=>f.hp>0);E.light.intensity=(.25+.32*alive.length)*(.85+.15*Math.sin(E.t*11))*E.grow;
+  if(E.done){step3parts(dt);return}
+  E.mark.position.y=FY+1.75+Math.sin(E.t*4)*.06;E.mark.rotation.y=E.t*2;
+  /* 손에 든 소화기의 자세: 안전핀을 볼 때는 눈앞으로 들어 올린다 */
+  const want=E.step===1?(asp<1?[.07,-.47,-.78]:[.05,-.44,-.5]):E.step===2&&!E.hose?(asp<1?[0,-.5,-.75]:[.12,-.4,-.72]):(asp<1?[.03,-.66,-.7]:[.2,-.66,-.7]),k=Math.min(1,dt*7);
+  held.position.x+=(want[0]-held.position.x)*k;held.position.y+=(want[1]-held.position.y)*k;held.position.z+=(want[2]-held.position.z)*k;held.rotation.set(E.step===1?.1:.04,E.step===1?0:-.12,0);
+  const ppu=Math.abs(h2s(.1,.5,0)[0]-h2s(0,.5,0)[0])/.1;
+  /* 안전핀 */
+  if(!E.pin){u.pin.position.x=-.03-E.pull/Math.max(60,ppu)}else if(u.pin.visible){E.pinT+=dt;u.pin.position.x-=dt*.6;u.pin.position.y-=dt*E.pinT*1.6;u.pin.rotation.z+=dt*5;if(E.pinT>.8)u.pin.visible=false}
+  u.lever.rotation.z=E.hold?.03:.2;
+  /* 만질 곳 표시 */
+  const dExt=Math.hypot(P.x-EXT[0],P.z-EXT[1]);
+  zone(Z.prop,E.step===0&&dExt<2.6?w2s(EXT[0],FY+.3,EXT[1]):null,96,96+ (innerHeight>600?40:0));
+  zone(Z.pin,E.step===1?h2s(-.108-E.pull/Math.max(60,ppu),.512,.012):null,Math.max(76,.11*ppu),Math.max(76,.11*ppu));
+  zone(Z.hose,E.step===2&&!E.hose?h2s(.115,.1,.03):null,Math.max(76,.1*ppu),Math.max(84,.16*ppu));
+  const lc=h2s(.11,.535,0);zone(Z.lever,E.step>=2&&E.hose?lc:null,clamp(Math.min(.26*ppu,2*Math.min(lc[0],innerWidth-lc[0])-10),84,320),Math.max(76,.11*ppu));Z.lever.classList.toggle('hold',E.hold);Z.lever.classList.toggle('dim',E.step<3&&!E.hold);
+  /* 겨눔 */
+  const dist=FX0-P.x;let hit=null,bd=.17;alive.forEach(f=>{const yw=Math.atan2(-(FX0-P.x),-(f.z-P.z)),d=Math.abs(wrap(P.yaw-yw));if(d<bd){bd=d;hit=f}});
+  const wantP=Math.atan2(.3-EYE,Math.max(.5,dist)),low=P.pitch<wantP+.24&&P.pitch>wantP-.42,near=dist<=4.6,far=dist<1.5,aimed=!!hit&&low&&near&&!far&&P.f===2;
+  E.hit=aimed?hit:null;$('lnAim').classList.toggle('ok',E.hose&&aimed);
+  if(E.step===2&&E.hose&&aimed)go(3);
+  if(E.step===0)say3(dExt<2.6?'빨간 소화기를 눌러서 들어요':'불이야! 먼저 소화기를 찾아요. 빨간 "소화기" 표지 아래에 있어요');
+  else if(E.step===1)say3('노란 안전핀 고리를 잡고 왼쪽으로 당겨요');
+  else if(!E.hose)say3('몸통 옆에 걸린 호스 끝을 잡아요');
+  else if(!near)say3('불 쪽으로 조금 더 가까이 가요. 3~4m쯤 떨어진 곳에서 뿌려요');
+  else if(far)say3('너무 가까워요. 조금 뒤로 물러나요');
+  else if(!hit)say3('화면을 밀어서 가운데 동그라미가 불을 향하게 해요');
+  else if(!low)say3('불꽃이 아니라 불의 아래쪽을 향해요');
+  else if(!E.hold)say3(E.step>=4?'손잡이를 다시 누르면 분말이 이어서 나와요':'잘 겨눴어요. 위 손잡이를 꾹 누르고 있어요');
+  else say3(alive.length>1?'누른 채 좌우로 움직여 옆의 불에도 쓸듯이 뿌려요':'조금만 더! 남은 불을 향해 뿌려요');
+  /* 뿌리기 */
+  E.spray=E.hold&&E.pin&&E.hose&&E.charge>0;
+  if(E.spray){
+   E.charge=Math.max(0,E.charge-dt/13);const b=basis(),t=u.tip,lp=[held.position.x+t.x,held.position.y+t.y,held.position.z+t.z];
+   const o=[0,1,2].map(i=>b.eye[i]+b.rt[i]*lp[0]+b.up[i]*lp[1]+b.fw[i]*(-lp[2])),tg=[0,1,2].map(i=>b.eye[i]+b.fw[i]*Math.max(2,Math.min(5,dist))),d=[0,1,2].map(i=>tg[i]-o[i]),dl=Math.hypot(...d);
+   for(let n=0;n<3;n++){const q=E.parts.find(x=>x.life<=0);if(!q)break;q.life=.6;q.p=o.slice();const j=()=>(Math.random()-.5)*.8;q.v=[d[0]/dl*7.5+j(),d[1]/dl*7.5+.7+j()*.5,d[2]/dl*7.5+j()];q.s.visible=true}
+   if(aimed&&hit){hit.hp=Math.max(0,hit.hp-dt*.62)}
+  }
+  const bar=$('lnBar');if(bar&&!bar.hidden)bar.firstChild.style.width=(E.charge*100).toFixed(0)+'%';
+  step3parts(dt);
+  if(!alive.length)done3(true);else if(E.charge<=0&&!E.parts.some(q=>q.life>0))done3(false);
+ }
+ function step3parts(dt){E.parts.forEach(q=>{if(q.life<=0)return;q.life-=dt;for(let i=0;i<3;i++)q.p[i]+=q.v[i]*dt;q.v[1]-=dt*3;const a=1-q.life/.6;q.s.position.set(q.p[0],q.p[1],WZ(q.p[2]));q.s.scale.setScalar(.2+a*1.35);q.s.material.opacity=.78*(1-a);if(q.life<=0)q.s.visible=false})}
+ E.state=()=>({step:E.step,pin:E.pin,hose:E.hose,hold:E.hold,charge:+E.charge.toFixed(3),hp:E.fires.map(f=>+f.hp.toFixed(2)),done:E.done,msg:E.msg,aim:$('lnAim')&&$('lnAim').className});
+ requestAnimationFrame(tick);
+}
+LN.E=E;LN.ext=()=>ext3d();LN.ext2d=()=>launch('ext');LN.truck=()=>launch('truck');
 if($('btnExt'))$('btnExt').onclick=LN.ext;
 if($('btnTruck'))$('btnTruck').onclick=LN.truck;
 const param=new URLSearchParams(location.search).get('mode');
-if(['ext','truck'].includes(param))launch(param);
+if(param==='ext')ext3d();else if(param==='ext2d')launch('ext');else if(param==='truck')launch('truck');
+
 })();

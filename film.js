@@ -320,7 +320,7 @@ F.open=function(sel){if(!F.ready){if(!window.SAFE||!SAFE.ready||!window.SchoolAv
   camera.fov=FOV;camera.far=3000;camera.updateProjectionMatrix();scene.fog.near=4000;scene.fog.far=6000;
   P.f=0;P.x=30;P.z=125;P.y=0;updVis();/* 건물에서 멀리 세워 두어 입체 문이 만들어지지 않게 한다 */
   F.sel=sel||'all';const r=buildProgram(F.sel);F.seek(0);F.playing=false;return r;};
-F.close=function(){location.href=location.pathname;};
+F.close=function(){if(window.NAV)NAV.home();else location.href=location.pathname;};
 
 /* ---------- 재생 ---------- */
 F.speed=1;F.playing=false;let lastNow=0;

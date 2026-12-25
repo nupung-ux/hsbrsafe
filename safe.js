@@ -280,7 +280,7 @@ function finish(){sirenSet(false);SF.state='done';document.body.classList.remove
   $('sfResult').hidden=false;hud('');}
 function goHome(){sirenSet(false);SF.state='idle';SF.alarm=false;SF.quizOpen=null;clearZone();clearFx();clearEvac();removeTowel();hideRoute();document.body.classList.remove('sfSmoke','safeOn','sfAlarm');$('sfAct').hidden=true;$('sfResult').hidden=true;$('sfQuiz').hidden=true;hud('');setCrouch(false);if(SF.mask){if(SF.mask.parent)SF.mask.parent.remove(SF.mask);SF.mask=null;}if(inRoom)leaveRoom(true);
   $('start').hidden=false;startStep(2);started=false;$('view').style.opacity='';}
-SF.siren=SIREN;SF.enterWorld=enterWorld;SF.startAnim=startAnim;SF.startFire=startFire;SF.finish=finish;SF.alarmOn=alarmOn;SF.ask=ask;SF.takeTowel=takeTowel;
+SF.siren=SIREN;SF.enterWorld=enterWorld;SF.goHome=goHome;SF.startAnim=startAnim;SF.startFire=startFire;SF.finish=finish;SF.alarmOn=alarmOn;SF.ask=ask;SF.takeTowel=takeTowel;
 
 /* ---------- 비상시에 열리는 1층 출구 문 ---------- */
 const XD=[];
