@@ -49,7 +49,7 @@ function roomy(f,x,z){if(!canStand(f,x,z))return false;for(const q of RING)if(!c
 function inside(p){const f=Math.max(0,Math.min(4,Math.round((p[1]-0.6)/FH)));if(roomy(f,p[0],p[2]))return p;let best=null,bd=1e9;
   for(let dz=-2.4;dz<=2.4;dz+=0.2)for(let dx=-2.4;dx<=2.4;dx+=0.2){const d=dx*dx+dz*dz;if(d<bd&&roomy(f,p[0]+dx,p[2]+dz)){bd=d;best=[p[0]+dx,p[1],p[2]+dz];}}return best||p;}
 /* 경보가 울린 순간: 모두 동쪽(연기 나는 쪽)을 돌아본다 */
-function alarmPose(){const y=Y3,H=A.hero;A.extra.concat(A.yard).forEach(a=>{a.g.visible=false;});put(H[0],60.2,y,67.05,1,0.08);put(H[1],60.55,y,67.95,1,-0.1);put(H[4],60.9,y,66.3,1,0.2);put(H[2],59.1,y,68.5,1,-0.1);put(H[3],59.0,y,67.3,1,0);put(A.teacher,58.3,y,66.45,1,0.1);}
+function alarmPose(){const y=Y3,H=A.hero;A.extra.concat(A.yard).forEach(a=>{a.g.visible=false;});put(H[0],60.2,y,67.6,1,0.06);put(H[1],60.55,y,68.5,1,-0.1);put(H[4],60.9,y,66.98,1,0.16);put(H[2],59.1,y,69.0,1,-0.12);put(H[3],59.0,y,68.05,1,-0.04);put(A.teacher,58.3,y,67.25,1,0.06);}
 
 /* ---------- 장면 ---------- */
 const SHOTS=[
@@ -68,7 +68,7 @@ const SHOTS=[
   tick(u,k,dt){const y=Y3,H=A.hero;alarmPose();
    H.forEach(a=>a.av.update(dt,false));A.teacher.av.update(dt,false);
    /* 놀란 얼굴을 가까이에서: 불빛은 카메라 뒤(동쪽)에 있다 */
-   return {p:mix3([63.3,y+0.84,67.3],[62.7,y+0.8,67.25],ease(k)),l:[60.5,y+0.7,67.2],near:0.1,tight:1,fov:38};}},
+   return {p:mix3([63.5,y+0.86,67.8],[62.9,y+0.82,67.75],ease(k)),l:[60.5,y+0.7,67.7],near:0.1,tight:1,fov:40};}},
  {d:2.0,st:1,cap:'복도 끝에서 연기가 나요. 불이야!',f:2,foc:[62,0,67.5],fx:1,alarm:1,in:1,
   setup(){A.hero.forEach((a,i)=>state(a,false,false,i%2?'worry':'surprise'));state(A.teacher,false,false,'worry');},
   tick(u,k,dt){const y=Y3,H=A.hero;alarmPose();H.forEach(a=>a.av.update(dt,false));A.teacher.av.update(dt,false);if(u>0.5&&!this.w){this.w=1;A.teacher.av.act('wave');}
@@ -98,7 +98,7 @@ function frame(now){if(!run)return;requestAnimationFrame(frame);const real=Math.
   if(i!==shotI){shotI=i;SHOTS.forEach(s=>{s.w=0;s.j=0;});if(i===0)hideAll();if(sh.setup)sh.setup();ui(sh);}
   const c=sh.tick(u,u/sh.d,dt),foc=sh.foc2||sh.foc||c.l;sh.foc2=null;if(sh.in)c.p=inside(c.p);
   /* 본문이 그 층의 안쪽을 보여 주도록 내 자리를 장면 한가운데로 옮겨 둔다 */
-  P.x=foc[0];P.z=foc[2];P.y=foc[1]>0.5?foc[1]:(sh.f?sh.f*FH:0);P.f=Math.max(0,Math.min(4,Math.round(P.y/FH)));
+  P.x=foc[0];P.z=foc[2];P.y=foc[1]>0.5?foc[1]:(sh.f?sh.f*FH:0);P.f=Math.max(0,Math.min(4,Math.round(P.y/FH)));if(typeof updVis==='function')updVis();
   FX.visible=!!sh.fx;if(FX.visible)FX.children.forEach(o=>{const q=o.userData;if(q.flame){const s=q.b*(0.85+0.2*Math.sin(now*0.011+q.ph));o.scale.set(s*0.9,s*1.25,1);}else if(q.smoke){o.position.y=q.y+0.18*Math.sin(now*0.0012+q.ph);o.position.x=q.x+0.25*Math.sin(now*0.0008+q.ph*2);o.material.opacity=0.5+0.15*Math.sin(now*0.0015+q.ph);}else if(q.light)o.intensity=1.1+0.4*Math.sin(now*0.017);});
   /* 제목 글자가 화면 아래(넓은 화면은 왼쪽 아래)를 차지하므로 인물이 그 반대쪽에 오도록 카메라를 살짝 돌린다 */
   const wide=innerWidth>innerHeight*1.15,dx=c.l[0]-c.p[0],dy=c.l[1]-c.p[1],dz=c.l[2]-c.p[2],dist=Math.hypot(dx,dz)||1;let l=c.l.slice();

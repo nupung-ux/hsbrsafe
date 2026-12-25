@@ -1,6 +1,6 @@
 # hsbrmap(3D 학교 탐방) -> hsbrsafe(안전 체험) 조립. 학교 탐방이 바뀌면 다시 돌리면 된다.
 import re,shutil,os,sys
-SRC=os.environ.get('SAFE_SRC','/home/claude/hsbrmap');DST='/home/claude/hsbrsafe';HERE='/home/claude/fire';VER='2.8'
+SRC=os.environ.get('SAFE_SRC','/home/claude/hsbrmap');DST='/home/claude/hsbrsafe';HERE='/home/claude/fire';VER='2.9'
 LVER=VER
 for n in ['bgm.mp3','rooms.js','rooms-aidream.js','logo.png','trees.js','flowers.js','school-gfx.js','school-gfx-assets.js','gfx-forest.webp','classroom-door.js','CREDITS-GFX.md']:
     shutil.copy(os.path.join(SRC,n),os.path.join(DST,n))
@@ -52,7 +52,7 @@ step='''<div class="step" data-step="2" hidden>
       <button type="button" data-safe="fire" class="primary"><b>화재 상황 대피하기</b><span>불이 났어요! 알맞게 행동하면서 운동장까지 대피해요</span></button>
       <button type="button" data-safe="anim"><b>비상대피로 확인하기</b><span>우리 교실에서 운동장까지 가는 길을 미리 봐요</span></button>
       <button type="button" id="btnModel"><b>대피로 모형 살펴보기</b><span>층별로 나눈 학교 모형을 손으로 돌려 가며 대피로를 확인해요</span></button>
-      <button type="button" id="btnFilm"><b>대피 영상 보기</b><span>층별 모형으로 전교생이 대피하는 모습을 보고 영상으로 저장해요</span></button>
+      <button type="button" id="btnFilm"><b>대피 영상 보기</b><span>층별 모형으로 학교 전체가 대피하는 모습을 보고 영상으로 저장해요</span></button>
       <button type="button" id="btnExt"><b>소화기 사용법 배우기</b><span>소화기를 찾아 안전핀을 뽑고, 불을 향해 뿌리는 순서를 직접 해 봐요</span></button>
       <button type="button" id="btnTruck"><b>소방차 알아보기</b><span>소방차의 칸을 열어 어떤 장비가 들어 있는지 살펴봐요</span></button>
     </div>
@@ -111,6 +111,11 @@ body.sfAlarm::before{content:"";position:fixed;inset:0;pointer-events:none;z-ind
 #sfAct button[data-done]{background:#12b76a;border-color:#0e9f5b;color:#fff}
 #sfAct button[data-done]::before{content:"✔ "}
 #sfAct button[aria-pressed="true"]{background:#f79009;border-color:#dc6803;color:#fff}
+/* 낮은 자세, 젖은 수건 단추는 크게. 아직 누르지 않은 낮은 자세 단추는 눈에 띄게 깜빡인다 */
+#sfAct button{font-size:19px;padding:16px 24px;border-radius:20px;border-width:3px;min-width:140px;min-height:64px}
+#sfAct #sfCrouch:not([aria-pressed="true"]){animation:sfPulse .9s ease-in-out infinite alternate}
+@keyframes sfPulse{from{box-shadow:0 0 0 0 rgba(240,68,56,.55),0 4px 12px rgba(5,10,25,.25)}to{box-shadow:0 0 0 12px rgba(240,68,56,.12),0 4px 12px rgba(5,10,25,.25);transform:scale(1.06)}}
+@media(prefers-reduced-motion:reduce){#sfAct #sfCrouch{animation:none!important}}
 body.safeOn :is(#actBox,#btnFind,#btnHome,#btnFloor,#floorBox){display:none!important}
 body.sfSmoke::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at 50% 55%,rgba(60,60,64,.15),rgba(50,50,54,.62))}
 #sfResBody ul{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
@@ -119,7 +124,7 @@ body.sfSmoke::after{content:"";position:fixed;inset:0;pointer-events:none;z-inde
 #sfResBody li small{display:block;color:#667085;font-size:12px}
 .sfScore{font-size:20px;margin:4px 0;text-align:center}.sfScore b{font-size:54px;color:var(--navy)}
 #sfResult .nav{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}#sfResult .nav button{min-height:44px;font-size:16px;flex:1}
-@media (max-width:640px){#sfHud{left:8px;right:8px;bottom:auto;top:calc(var(--st) + var(--hit) + var(--mini) + 16px);transform:none;max-width:none;font-size:13px}#sfAct{right:10px;bottom:22px;gap:6px}#sfAct button{font-size:13px;padding:10px 10px}}
+@media (max-width:640px){#sfHud{left:8px;right:8px;bottom:auto;top:calc(var(--st) + var(--hit) + var(--mini) + 16px);transform:none;max-width:none;font-size:13px}#sfAct{right:10px;bottom:22px;gap:8px}#sfAct button{font-size:17px;padding:14px 18px;min-width:124px;min-height:58px}}
 '''
 k=s.find('</style>');s=s[:k]+css+s[k:]
 rep("].forEach(d=>{plate(gdB,d[0],d[1],d[2],d[3],d[4]||2.4,0,2.7,0.07,[0,0,d[5]||2,1]);plate(gdB,d[0],d[1],-d[2],-d[3],d[4]||2.4,0,2.7,0.03,[0,0,d[5]||2,1]);","].forEach(d=>{if(d[1]===3){plate(gdB,d[0],d[1],d[2],d[3],d[4]||2.4,0,2.7,0.07,[0,0,d[5]||2,1]);plate(gdB,d[0],d[1],-d[2],-d[3],d[4]||2.4,0,2.7,0.03,[0,0,d[5]||2,1]);}")
@@ -128,6 +133,12 @@ rep("let y=-0.5*ACT.sitK,p=0;","let y=-0.5*ACT.sitK-(window.SAFE_CROUCH?0.5:0),p
 s,_n=re.subn(r'(rooms|rooms-aidream|school-avatars|school-gfx-assets|school-gfx|school-ui|classroom-door)\.js\?v=[0-9.]+',lambda m:m.group(1)+'.js?v=s'+VER,s);assert _n==7,_n
 # 학교 탐방 쪽 뒤로 가기 스크립트는 빼고, 맨 끝(safe, film, learn 뒤)에 다시 넣는다
 s,_n=re.subn(r'<script src="nav\.js\?v=[0-9.]+"></script>\n','',s);assert _n==1,_n
+# 첫 화면 이야기 영상이 돌아가는 동안에는 학교 탐방의 첫 화면 둘러보기가 보이는 층을 되돌리지 않게 한다(실내 장면에서 벽과 천장이 사라지던 문제)
+rep("if(P.f!==S.f||P.y!==S.f*FH){P.f=S.f;P.y=S.f*FH;updVis();}","if(!window.__cam&&(P.f!==S.f||P.y!==S.f*FH)){P.f=S.f;P.y=S.f*FH;updVis();}")
+# 우리 반 대피로를 따라 저절로 걸어갈 때도 다리가 움직이게 한다
+rep("hero.rotation.y=P.yaw+hOff;if(avatar)avatar.update(dt,moving);","hero.rotation.y=P.yaw+hOff;if(avatar)avatar.update(dt,moving||!!(window.SAFE&&SAFE.state==='anim'));",2)
+# 표정을 바꿔 끼울 수 있게 캐릭터를 만든 재료를 적어 둔다
+rep("return{g,av,sp,sh,scale,x:0,y:0,z:0,f:0,yaw:0,home:0,mode:'stand',","return{g,av,sp,sh,scale,id,opts,x:0,y:0,z:0,f:0,yaw:0,home:0,mode:'stand',")
 # 소화기 체험 중에는 복도의 선생님과 친구 캐릭터를 숨긴다(부딪히지도 않는다)
 rep("vis=n.f===P.f&&!skyMode&&(stOn||Math.hypot(P.x-n.x,P.z-n.z)<30);","vis=n.f===P.f&&!skyMode&&!(window.LEARN&&LEARN.world)&&(stOn||Math.hypot(P.x-n.x,P.z-n.z)<30);")
 # 소화기 체험 중에는 교실 문이 열리지 않고 안으로 들어가지지 않는다

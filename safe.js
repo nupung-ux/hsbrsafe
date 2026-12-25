@@ -245,8 +245,10 @@ function startFire(room,fireKey){sirenSet(false);clearZone();clearEvac();SF.mode
   $('sfAct').hidden=true;$('sfTowel').hidden=true;setCrouch(false);
   hud('<b id="sfHead">'+(room.f+1)+'층 '+roomLabel(room)+'</b><span id="sfMsg">즐거운 학교생활 중이에요. 교실을 둘러보세요.</span><div><span id="sfTime"></span><button type="button" id="sfSnd">소리 '+(SF.sound?'켜짐':'꺼짐')+'</button><button type="button" id="sfHome">그만하기</button></div>');
   $('sfHome').onclick=goHome;$('sfSnd').onclick=()=>{SF.sound=!SF.sound;$('sfSnd').textContent='소리 '+(SF.sound?'켜짐':'꺼짐');if(!SF.sound)sirenSet(false);};}
+/* 불이 나면 교실의 선생님과 친구들 표정을 걱정하는 얼굴로 바꾼다. 가벼운 모형은 입 모양이 구워져 있어 새로 만들어 바꿔 끼운다 */
+function worryFace(n){try{if(n.worried||!n.id||!window.SchoolAvatars)return;const nv=window.SchoolAvatars.createSchoolAvatar(THREE,n.id,Object.assign({lite:true},n.opts||{},{face:'worry'}));nv.root.scale.setScalar(n.scale);if(typeof castAll==='function')castAll(nv.root);n.g.remove(n.av.root);n.av.dispose();n.g.add(nv.root);n.av=nv;n.worried=true;}catch(e){}}
 function alarmOn(){SF.alarm=true;SF.t=0;$('sfHead').innerHTML='🔔 화재 경보!';$('sfHead').className='alarm';$('sfAct').hidden=false;document.body.classList.add('sfAlarm');
-  if(inRoom){placeTowel();(inRoom.rm._npcs||[]).forEach(n=>{n.cool=1e9;n.resp=null;n.bt=0;if(n.teacher){n.first=false;n.sayT=0;try{npcSay(n,['불이 났어요!','침착하게 운동장으로 대피해요'],8);n.av.act('wave');}catch(e){}}else{n.flee=true;n.av.act('sit',false);n.mode='stand';}});SF.fleeTo=[inRoom.x,inRoom.z];}
+  if(inRoom){placeTowel();{const kids=(inRoom.rm._npcs||[]).filter(n=>!n.teacher);kids.forEach((n,i)=>setTimeout(()=>{if(SF.alarm)worryFace(n);},60+i*35));}(inRoom.rm._npcs||[]).forEach(n=>{n.cool=1e9;n.resp=null;n.bt=0;if(n.teacher){worryFace(n);n.first=false;n.sayT=0;try{npcSay(n,['불이 났어요!','침착하게 운동장으로 대피해요'],8);n.av.act('wave');}catch(e){}}else{n.flee=true;n.av.act('sit',false);n.mode='stand';}});SF.fleeTo=[inRoom.x,inRoom.z];}
   ask('first');}
 function fireTick(dt,now){
   if(!SF.alarm){if(inRoom&&!roomBusy){SF.calm-=dt;if(SF.calm<=0)alarmOn();}return;}
@@ -286,7 +288,21 @@ SF.siren=SIREN;SF.enterWorld=enterWorld;SF.goHome=goHome;SF.startAnim=startAnim;
 const XD=[];
 function buildExitDoors(){const list=XDOORS.filter(d=>d[1]!==3).map(d=>[d[0],d[1],d[2],d[3],d[4]||2.4]);
   CLOSED.forEach(c=>{if(list.some(d=>Math.hypot(d[0]-c[0],d[1]-c[1])<1.5))return;let n=null;for(const q of [[0,1],[0,-1],[1,0],[-1,0]]){for(let a=0.5;a<=3&&!n;a+=0.5)if(window.__origOut&&window.__origOut(c[0]+q[0]*a,c[1]+q[1]*a))n=q;if(n)break;}if(n)list.push([c[0],c[1],n[0],n[1],2.4]);});
-  const cv=document.createElement('canvas');cv.width=8;cv.height=64;const g=cv.getContext('2d'),gr=g.createLinearGradient(0,0,0,64);gr.addColorStop(0,'#dff1ff');gr.addColorStop(0.6,'#eaf6e6');gr.addColorStop(1,'#cfe3c2');g.fillStyle=gr;g.fillRect(0,0,8,64);const lightT=new THREE.CanvasTexture(cv);
+  /* 문이 열리면 보이는 바깥 풍경: 하늘, 먼 나무와 건물, 초록 울타리, 흰 줄이 그려진 운동장과 축구 골대, 문 앞 보도 */
+  const cv=document.createElement('canvas');cv.width=384;cv.height=416;const g=cv.getContext('2d'),W=384,Hc=416,hz=196;
+  let gr=g.createLinearGradient(0,0,0,hz);gr.addColorStop(0,'#bfe0fb');gr.addColorStop(1,'#eaf6ff');g.fillStyle=gr;g.fillRect(0,0,W,hz);
+  g.fillStyle='#ffffff';[[70,52,26],[100,46,32],[132,54,24],[268,78,22],[294,72,28],[320,80,20]].forEach(c=>{g.beginPath();g.arc(c[0],c[1],c[2],0,7);g.fill();});
+  g.fillStyle='#cdd6e0';[[18,120,46],[70,134,38],[228,128,44],[280,112,52],[338,138,40]].forEach(b=>{g.fillRect(b[0],b[1],b[2],hz-b[1]);});
+  g.fillStyle='#b9c4d1';for(let x=24;x<370;x+=9)for(let y=126;y<hz-8;y+=10)if((x*7+y*3)%5<3)g.fillRect(x,y,4,5);
+  g.fillStyle='#7fb56c';for(let x=-10;x<W+20;x+=26){g.beginPath();g.arc(x,hz-8,19+(x*13%9),0,7);g.fill();}
+  g.fillStyle='#69a45a';for(let x=4;x<W+20;x+=31){g.beginPath();g.arc(x,hz-2,13+(x*7%6),0,7);g.fill();}
+  gr=g.createLinearGradient(0,hz,0,Hc);gr.addColorStop(0,'#e6cfa2');gr.addColorStop(1,'#d8b982');g.fillStyle=gr;g.fillRect(0,hz,W,Hc-hz);
+  g.strokeStyle='#2f8f57';g.lineWidth=3;g.beginPath();g.moveTo(0,hz+3);g.lineTo(W,hz+3);g.stroke();g.lineWidth=2;for(let x=6;x<W;x+=22){g.beginPath();g.moveTo(x,hz-14);g.lineTo(x,hz+4);g.stroke();}g.lineWidth=1;g.beginPath();g.moveTo(0,hz-13);g.lineTo(W,hz-13);g.stroke();
+  g.strokeStyle='rgba(255,255,255,.92)';g.lineWidth=4;g.beginPath();g.ellipse(W/2,hz+86,168,44,0,0,7);g.stroke();g.lineWidth=3;g.beginPath();g.ellipse(W/2,hz+86,128,30,0,0,7);g.stroke();
+  g.lineWidth=4;g.beginPath();g.moveTo(256,hz+40);g.lineTo(256,hz+12);g.lineTo(312,hz+12);g.lineTo(312,hz+40);g.stroke();g.lineWidth=1;g.strokeStyle='rgba(255,255,255,.7)';for(let x=262;x<312;x+=7){g.beginPath();g.moveTo(x,hz+12);g.lineTo(x,hz+40);g.stroke();}
+  g.fillStyle='#12a15b';g.fillRect(58,hz+8,5,34);g.fillRect(63,hz+8,58,24);g.fillStyle='#fff';g.font='900 17px "Noto Sans KR",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('운동장',92,hz+21);
+  g.fillStyle='#c98f72';g.beginPath();g.moveTo(132,Hc);g.lineTo(168,Hc-56);g.lineTo(216,Hc-56);g.lineTo(252,Hc);g.closePath();g.fill();g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;for(let y=Hc-50;y<Hc;y+=10){g.beginPath();g.moveTo(140,y);g.lineTo(244,y);g.stroke();}
+  const lightT=new THREE.CanvasTexture(cv);
   list.forEach(d=>{const G=new THREE.Group(),w=d[4],H=2.6;G.position.set(d[0],0,WZ(d[1]));G.rotation.y=Math.atan2(d[2],d[3]);if(d[2])G.scale.x=WS(d[1]);
     const inM=new THREE.MeshBasicMaterial({map:lightT,color:0x8f9bab}),inP=new THREE.Mesh(new THREE.PlaneGeometry(w,H),inM);inP.rotation.y=Math.PI;inP.position.set(0,H/2,-0.06);G.add(inP);
     const outP=new THREE.Mesh(new THREE.PlaneGeometry(w,H),new THREE.MeshBasicMaterial({color:0x2a2f38}));outP.position.set(0,H/2,0.085);G.add(outP);

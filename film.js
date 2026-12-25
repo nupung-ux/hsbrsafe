@@ -101,9 +101,10 @@ function cell0(x,z){return (window.__origOut&&window.__origOut(x,z))?5:cell(0,x,
 function headcount(o){if(o.k==='class')return /일반학급/.test(o.n)?0:(/^\d-\d+반$/.test(o.n)?F.N:5);return 0;}
 function staffcount(o){if(o.k==='admin')return 2;if(o.k==='care'||o.k==='health')return 1;return 0;}
 F.classes=()=>roomsFlat.filter(o=>o.door&&headcount(o)>0).sort((a,b)=>a.n.localeCompare(b.n,'ko',{numeric:true}));
-F.choices=function(){const C=F.classes(),out=[{v:'all',t:'전교생'}];const gs=[...new Set(C.map(o=>(/^(\d)-/.exec(o.n)||[])[1]).filter(Boolean))].sort();gs.forEach(g=>out.push({v:'g'+g,t:g+'학년'}));C.forEach(o=>out.push({v:o.n,t:o.n.replace(/^(\d)-(\d+)반$/,'$1학년 $2반')}));return out;};
+F.choices=function(){const C=F.classes(),out=[{v:'all',t:'전체'}];const gs=[...new Set(C.map(o=>(/^(\d)-/.exec(o.n)||[])[1]).filter(Boolean))].sort();gs.forEach(g=>out.push({v:'g'+g,t:g+'학년'}));C.forEach(o=>out.push({v:o.n,t:o.n.replace(/^(\d)-(\d+)반$/,'$1학년 $2반')}));return out;};
 function pickRooms(sel){const C=F.classes(),sp=o=>({o,ns:headcount(o),staff:staffcount(o)});
-  if(sel==='all')return C.concat(roomsFlat.filter(o=>o.door&&staffcount(o)>0)).map(sp);
+  /* 전체를 볼 때는 특별실(놀이체육실, 무용실, 급식실, 도서관, 체육관 등)의 대피로도 화살표로 보여 준다. 사람은 세우지 않는다(학생은 교실에서 출발) */
+  if(sel==='all')return C.concat(roomsFlat.filter(o=>o.door&&staffcount(o)>0)).map(sp).concat(roomsFlat.filter(o=>o.door&&(o.k==='special'||o.k==='big')).map(o=>({o,ns:0,staff:0,path:true})));
   if(sel==='rear')return roomsFlat.filter(o=>o.door&&o.f>0&&(o.k==='special'||o.k==='big')&&o.door.z<56).map(o=>({o,ns:10,staff:0}));
   if(/^g\d$/.test(sel))return C.filter(o=>o.n[0]===sel[1]&&o.n[1]==='-').map(sp);return C.filter(o=>o.n===sel).map(sp);}
 const SHIRT=[0x79afd3,0xe99b81,0x8fb6a0,0xe6c46a,0xc79bc4,0x9aa9d6,0xf0a3a3,0x7fc4b8],BAG=[0xda7962,0x65a99d,0xab90ce,0xeeb754,0x70aeae],PANTS=[0x536b85,0x897b9f,0x5d6478,0x6b7a5e],HAIRS=[0x493c40,0x684647,0x3a3338],TSH=[0x8fb6a0,0xe2a48e,0x9aa9d6,0xe6c46a,0xc79bc4];
@@ -113,8 +114,9 @@ function person(key,t){let r=REG.get(key);if(!r){const rn=rnd(hashStr(key)),girl
     c:{shirt:t?TSH[Math.floor(rn()*TSH.length)]:SHIRT[Math.floor(rn()*SHIRT.length)],bag:BAG[Math.floor(rn()*BAG.length)],pants:PANTS[Math.floor(rn()*PANTS.length)],hair:HAIRS[Math.floor(rn()*HAIRS.length)]}};REG.set(key,r);RL.push(r);}return r;}
 
 /* ---------- 대피 계산: 반마다 한 줄로 움직이고, 앞이 막히면 줄 전체가 기다린다 ---------- */
-function runSim(name,specs){const PL=[],people=[];
+function runSim(name,specs){const PL=[],people=[],XL=[];
   specs.forEach(sp=>{const o=sp.o;let segs=null;try{segs=SAFE.roomRoute(o);}catch(e){}if(!segs)return;const A=mkPath(segs),ns=sp.ns,rk=o.f+':'+o.n+':'+Math.round(o.door.x)+':'+Math.round(o.door.z),rn=rnd(hashStr(rk)+7);
+    if(sp.path){const lead=leadIn(o,0.6),B=[];lead.forEach(p=>B.push({x:p[0],ye:o.f*EH,z:p[1],st:false,f:o.f}));A.forEach(p=>B.push(p));let Ls=0;B[0].l=0;for(let i=1;i<B.length;i++){const a=B[i-1],b=B[i];Ls+=Math.hypot(b.x-a.x,b.ye-a.ye,b.z-a.z);b.l=Ls;}B.L=Ls;B.L0=B[lead.length-1].l;XL.push({o,B});return;}
     const mem=[];if(ns){mem.push({off:0,lat:0,t:1});for(let k=0;k<ns;k++)mem.push({off:1.05+Math.floor(k/2)*0.8,lat:k%2?0.31:-0.31,t:0});}else for(let k=0;k<sp.staff;k++)mem.push({off:k*0.95,lat:0,t:1});if(!mem.length)return;
     const need=mem[mem.length-1].off+0.6,lead=leadIn(o,need),B=[];lead.forEach(p=>B.push({x:p[0],ye:o.f*EH,z:p[1],st:false,f:o.f}));A.forEach(p=>B.push(p));
     let Ls=0;B[0].l=0;for(let i=1;i<B.length;i++){const a=B[i-1],b=B[i];Ls+=Math.hypot(b.x-a.x,b.ye-a.ye,b.z-a.z);b.l=Ls;}B.L=Ls;B.L0=B[lead.length-1].l;B.iA=lead.length;
@@ -142,7 +144,7 @@ function runSim(name,specs){const PL=[],people=[];
     p.tOut=iOut>=0?tAt(B[iOut].l):0;p.tSt=iSt>=0?tAt(B[iSt].l):-1;p.tSt2=iE>=0?tAt(B[iE].l+tail):-1;p.iSt=iSt;});
   const srt=a=>a.sort((x,y)=>x-y),pct=(a,q)=>a[Math.min(a.length-1,Math.floor(a.length*q))];srt(arr);srt(stT);srt(outT);
   const stage=PL.length===1?{st:tSt<1e8?tSt:null,out:tOut<1e8?tOut:0,yard:pct(arr,0.6)}:{st:stT.length?pct(stT,0.1):null,out:outT.length?pct(outT,0.3):0,yard:pct(arr,0.6)};
-  return {name,PL,people,Tend,stage,stat:PL.map(p=>[p.o.f+':'+p.o.n,Math.round(p.blk||0),Math.round(p.mem[p.mem.length-1].ta)])};}
+  return {name,PL,XL,people,Tend,stage,stat:PL.map(p=>[p.o.f+':'+p.o.n,Math.round(p.blk||0),Math.round(p.mem[p.mem.length-1].ta)])};}
 
 /* ---------- 사람 그리기: 기존 캐릭터의 부품을 같은 모양으로 여러 개 ---------- */
 const TPL={};let PM=null,SH=null;
@@ -186,7 +188,7 @@ function buildArrows(){const sh=new THREE.Shape();[[0,0.56],[0.46,0.02],[0.19,0.
   const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const mat=(c,o)=>new THREE.MeshBasicMaterial({color:c,polygonOffset:true,polygonOffsetFactor:o,polygonOffsetUnits:o,side:THREE.DoubleSide});
   AW=new THREE.InstancedMesh(g,mat(0xffffff,-8),ACAP);AM=new THREE.InstancedMesh(g,mat(0x08a65a,-12),ACAP);[AW,AM].forEach(m=>{m.frustumCulled=false;m.count=0;G.add(m);});}
 function drawArrows(sim,ph,amt){let n=0;const grid=new Map(),C2=1.6;
-  if(sim&&amt>0.01)for(const p of sim.PL){const B=p.B;let j=B.length-1;
+  if(sim&&amt>0.01)for(const p of sim.PL.concat(sim.XL||[])){const B=p.B;let j=B.length-1;
     for(let l=B.L-(1-ph)*ASP;l>B.L0+0.6;l-=ASP){while(j>1&&B[j-1].l>l)j--;const a=B[j-1],b=B[j],k=(l-a.l)/((b.l-a.l)||1e-6),x=lerp(a.x,b.x,k),z=lerp(a.z,b.z,k),y=a.tr&&b.tr?Math.min(a.ye,b.ye):lerp(a.ye,b.ye,k);
       const gx=Math.round(x/C2),gz=Math.round(z/C2),gy=Math.round(y/1.2);let dup=false;
       for(let dx=-1;dx<=1&&!dup;dx++)for(let dz=-1;dz<=1&&!dup;dz++){const Lc=grid.get((gx+dx)+','+(gz+dz)+','+gy);if(Lc)for(const q of Lc)if(Math.hypot(q[0]-x,q[1]-z)<1.6){dup=true;break;}}
@@ -259,7 +261,7 @@ function stageHud(sim,ts,one){const st=sim.stage;let s=ts<(st.st==null?st.out:st
   let cap=[st.st==null?'선생님을 따라 줄을 서서 가까운 출구로 가요':'선생님을 따라 줄을 서서 가까운 계단으로 가요','계단에서는 뛰지 않고 차례차례 내려가요','가까운 출구로 나가 운동장으로 가요','운동장에 학급별로 모여 인원을 확인해요'][s];
   if(one&&s===1&&ts>sim.PL[0].tSt2){s=2;cap='1층 복도를 지나 가까운 출구로 나가요';}return {stage:s,cap};}
 function buildProgram(sel){const SC=[],one=sel!=='all',main=runSim(sel,pickRooms(sel)),sims={main};F.sims=sims;F.main=main;
-  F.who=sel==='all'?'전교생':/^g\d$/.test(sel)?sel[1]+'학년':sel.replace(/^(\d)-(\d+)반$/,'$1학년 $2반');
+  F.who=sel==='all'?'전체':/^g\d$/.test(sel)?sel[1]+'학년':sel.replace(/^(\d)-(\d+)반$/,'$1학년 $2반');
   const ovF=poseOverview(YAWF,true),real0=P_([42,7,46],215,0.95,0.42),real1=P_([42,7,46],190,0.7,0.42);
   const add=s=>{s.sim=s.sim||main;s.rate=s.rate||0;s.ts0=s.ts0||0;s.delay=s.delay||0;SC.push(s);return s;};
   add({id:'intro',dur:4.2,camA:real0,camB:real1,cut:[0,0],sep:[0,0],arrows:[0,0],hud:{title:'우리 학교 비상대피로',sub:'불이 나면 이렇게 대피해요'}});
@@ -270,7 +272,7 @@ function buildProgram(sel){const SC=[],one=sel!=='all',main=runSim(sel,pickRooms
     const m=add({id:'main',dur,rate,camFn:(u,ts)=>{const c=smoothCentroid(p0,ts,main),zin=ease((u-0.6)/2.2)*(1-0.5*ease((u/dur-0.88)/0.1)),sk=p0.tSt<0?0:ease((ts-p0.tSt+2)/4)*(1-ease((ts-p0.tSt2)/4)),ok=ease((ts-p0.tOut+3)/6);
         return {t:[lerp(ovF.t[0],c[0],zin),lerp(ovF.t[1],YV(c[1])+0.8-5*sk,zin),lerp(ovF.t[2],c[2],zin)],d:lerp(ovF.d,34+w+20*sk+16*ok,zin),yaw:lerp(YAWF,YAWF+(p0.si[0]===1?-1.1:0.5)*sk,zin),pitch:lerp(PITF,0.4-0.14*sk+0.06*ok,zin)};},
       hudFn:(u,ts)=>Object.assign({who:F.who},stageHud(main,ts,main.PL.length===1))});m.camB=m.camFn(dur,main.Tend+2);}
-  else{/* 학년별로 처음부터 한 번씩, 이어서 계단, 뒤쪽 건물, 마지막에 전교생 */
+  else{/* 학년별로 처음부터 한 번씩, 이어서 계단, 뒤쪽 건물, 마지막에 전체 */
     const GY=0.22,GP=0.55,grades=[1,2,3,4,5,6].map(g=>'g'+g).filter(k=>pickRooms(k).length);
     grades.forEach(k=>{const sim=sims[k]=runSim(k,pickRooms(k)),f=sim.PL[0].o.f,tE=Math.max.apply(null,sim.PL.map(p=>p.tSt<0?p.tOut:p.tSt)),play=8.6,rate=clamp((tE+7)/play,2,4.5),st=stairNames(sim);
       add({id:k,dur:1.9+play,sim,delay:1.9,rate,move:1.9,camB:poseGroup(sim,GY,GP),focus:[f],hud:{who:'학년별로 살펴보기',head:[k[1]+'학년',(f+1)+'층',(st.join(', ')||'가까운 출구')+'으로'],cap:'교실에서 나와 '+(st.length?st.join(', ')+'으로':'가까운 출구로')+' 가요'}});});
@@ -285,9 +287,9 @@ function buildProgram(sel){const SC=[],one=sel!=='all',main=runSim(sel,pickRooms
     add({id:'turn',dur:6.5,camB:ovR,arrows:[1,1],hud:{who:'학교 한 바퀴',cap:'이번에는 뒤쪽 건물로 가 볼까요?'}});
     add({id:'rear',dur:12.5,sim:rear,delay:2.4,rate:3.2,move:2.4,camB:rp,hud:{who:'특별실에서 수업 중일 때',head:['뒤쪽 건물 특별실'],cap:'특별실에서도 정해진 계단으로 대피해요'}});
     const ovF2=P_(ovF.t,ovF.d,YAWF+Math.PI*2,PITF);
-    add({id:'back',dur:6,camB:ovF2,arrows:[1,1],hud:{who:'전교생이 함께 대피',cap:'이제 전교생이 함께 대피하는 모습을 볼까요?'}});
+    add({id:'back',dur:6,camB:ovF2,arrows:[1,1],hud:{who:'전체가 함께 대피',cap:'이제 학교 전체가 함께 대피하는 모습을 볼까요?'}});
     const rate=clamp(main.Tend/78,3.5,7),dur=(main.Tend+2)/rate;
-    add({id:'main',dur,rate,camA:ovF2,camB:P_(ovF.t,ovF.d*0.97,YAWF+Math.PI*2,PITF),hudFn:(u,ts)=>Object.assign({who:'전교생이 함께 대피'},stageHud(main,ts,false))});}
+    add({id:'main',dur,rate,camA:ovF2,camB:P_(ovF.t,ovF.d*0.97,YAWF+Math.PI*2,PITF),hudFn:(u,ts)=>Object.assign({who:'전체가 함께 대피'},stageHud(main,ts,false))});}
   const lastB=SC[SC.length-1].camB||ovF;
   add({id:'done',dur:7.7,ts0:main.Tend+2,camB:P_([32,2,78],205,lastB.yaw+0.2,0.5),move:3.4,arrows:[1,0],hud:{who:F.who,stage:3,cap:'모두 안전하게 대피했어요'}});
   let t=0,prev=null;SC.forEach(s=>{s.t0=t;t+=s.dur;s.cut=s.cut||[1,1];s.sep=s.sep||[1,1];s.arrows=s.arrows||[1,1];s.camA=s.camA||(prev&&prev.camB)||s.camB;s.prev=prev;prev=s;});
